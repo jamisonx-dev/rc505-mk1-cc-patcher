@@ -1,3 +1,6 @@
 keystone-engine==0.9.2
 unicorn==2.1.4
 capstone==5.0.9
+# only for RC-505 Drum Kits:
+numpy==2.5.3
+soundfile==0.14.0

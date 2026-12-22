@@ -72,6 +72,21 @@ with the same calls the assigns use, so no file format or menu changes.
 why longer parts get cut off. The doubling option changes only that branch: twice the longest other AUTO loop, at most 16 times
 the first. A non-zero count is a fixed length, so an early press does not end the recording **[unit]**.
 
+## Drum kits
+
+- The 22 rhythm sounds are complete WAV files inside the main program (mono, 16-bit, 44.1 kHz). Base 0x600c4720, offsets at
+  0x60110358. 0x6005bb54 turns a sound number into an address; the patch changes the base there.
+- RAM from 0x63dec000 up to the memory pool at 0x63ff0000 is unused and plays cleanly **[unit]**. That is the 2 MB limit.
+- The unit has ordinary file functions: open 0x60033098, read 0x600330ec, close 0x60033088. The patch hooks the two places that
+  load `MEMORY.RC0` (power-on, and leaving storage mode) and then reads `ROLAND\KITS.BIN` **[unit]**.
+- `KITS.BIN`: `KIT1`, total size, number of kits, offset of the memory table (0 = none), then 22 addresses per kit (0 = Roland's
+  sound), the optional table (99 bytes, one per memory: 0 = Roland's, 255 = keep the current kit), then the WAV files.
+- The loader checks every address and size before using the file. A bad file is ignored.
+- The current memory is parameter 0x310, counted from 0 **[unit]**.
+- Lower rates: each voice has one unused word. The patch stores the playback step there at note-on, and a small sample reader in
+  fast RAM steps through the sound, holding or interpolating **[unit]**.
+- Limit: leaving storage mode while a kit sound is still ringing may give a burst of noise.
+
 ## The hidden SysEx port to the sound chip
 
 - Read: `F0 41 10 3C 11 <4-byte address> <4-byte size> <checksum> F7`. Write: the same with `12` and data. 7 bits per byte, highest

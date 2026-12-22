@@ -33,6 +33,7 @@ import sys
 from keystone import Ks, KS_ARCH_ARM, KS_MODE_THUMB
 
 import rc505_env as env
+import rc505_kits as kits
 import rc505_paramdb as pdb
 import rc505_repack as rp
 
@@ -84,7 +85,7 @@ DSP_PORT_CONTEXT = (0x6007D9FE, bytes.fromhex('08b1012100e0'), 0x6007DA08, bytes
 # runs (v4e, md5 2f7d522f = CC layer v4 + DSP port open + varispeed). "varispeed": rc505_varispeed.py (loops change pitch
 # with the tempo instead of the pitch-holding stretch; ON at every boot, off / on from the Pi with sysex/vs_mail.py, which
 # needs the DSP port open). Set a key to false to leave that feature out.
-FEATURE_DEFAULTS = {'varispeed': True, 'dsp_port_open': True, 'auto_double': False}
+FEATURE_DEFAULTS = {'varispeed': True, 'dsp_port_open': True, 'auto_double': False, 'drum_kits': False}
 # AUTO DOUBLE v2 (2026-11-18): new AUTO loops get 1-2-4-8-16 x the first loop, tempo from loop 1. Seen on the unit: the length
 # is then FIXED (an early press does not end the loop). v1 hooked FUN_0100f958, a side path the normal record start never takes (it did nothing on the
 # unit). The FUNNEL is fast-RAM FUN_0100f8c6(track): every new recording's length is settled there (via FUN_0100f938 from
@@ -587,6 +588,16 @@ def check_map(cfg, db):
             raise MapError('CC %d is both the varispeed on/off CC and the %s CC' % (vs_cc, used[vs_cc]))
         if vs_cc in out:
             raise MapError('CC %d is both the varispeed on/off CC and mapped to %s' % (vs_cc, out[vs_cc][0]['label']))
+    kit_cc = drum_kits_cc(cfg)
+    if kit_cc is not None:
+        if not cfg.get('varispeed', FEATURE_DEFAULTS['varispeed']):
+            raise MapError('drum kits need varispeed in the same firmware: turn varispeed on, or drum kits off')
+        if not isinstance(kit_cc, int) or not 0 <= kit_cc <= 127 or kit_cc in ASSIGN_CCS or kit_cc in RESERVED_CCS:
+            raise MapError('drum kit = CC %r: must be a free CC (33-63 or 96-119)' % (kit_cc,))
+        if kit_cc in used or kit_cc == vs_cc:
+            raise MapError('CC %d is both the drum kit CC and the %s CC' % (kit_cc, used.get(kit_cc, 'varispeed on/off')))
+        if kit_cc in out:
+            raise MapError('CC %d is both the drum kit CC and mapped to %s' % (kit_cc, out[kit_cc][0]['label']))
     return adr, out
 
 
@@ -624,13 +635,35 @@ def varispeed_cc(cfg):
     return None if v is None or v is False else v
 
 
+def drum_kits_cc(cfg):
+    """The CC that picks the drum kit, or None when the map builds no drum kits."""
+    if not cfg.get('drum_kits', FEATURE_DEFAULTS['drum_kits']):
+        return None
+    v = cfg.get('drum_kits_cc')
+    return kits.KIT_CC_DEFAULT if v is None else v
+
+
+def add_kits(plain, stock_plain, cc):
+    """The drum kit patch goes in last. Its boot code looks at the first flash sector after the compressed program, which is
+    erased (build() checks), and where that is depends on the compressed size: so repeat until it settles."""
+    tail = 0x160000
+    for _ in range(4):
+        out, code = kits.apply(plain, stock_plain, cc, tail)
+        now = kits.tail_offset(rp.APPLI + rp.HDR + len(rp.encode(out)))
+        if now == tail:
+            return out, {'cc': cc, 'code_bytes': len(code), 'flash_tail': tail}
+        tail = now
+    raise AssertionError('the drum kit patch did not settle')
+
+
 def build_plain(cfg, db=None, stock=None):
     """stock = Roland's untouched v2.01 RC505PRG.BIN bytes (default: the user's copy, md5-checked by rc505_env)."""
     db = db or pdb.load()
     adr, entries = check_map(cfg, db)
     stock = env.check_stock(stock) if stock is not None else env.load_stock()
     h, csz, chk, usz, comp = rp.read_block(stock, rp.APPLI)
-    plain = bytearray(rp.model_decode(comp, usz)[0])
+    stock_plain = rp.model_decode(comp, usz)[0]
+    plain = bytearray(stock_plain)
     off = lambda a: a - BASE
     assert bytes(plain[off(HOOK):off(HOOK) + 4]) == HOOK_ORIG, 'hook site is not the expected stock code'
     for a, hexs in EXPECT.items():
@@ -678,7 +711,10 @@ def build_plain(cfg, db=None, stock=None):
         import rc505_varispeed as vs
         assert (vs.MB, vs.SWITCH_OFF) == (VS_MB, VS_SWITCH_OFF), 'varispeed switch word moved: update VS_MB / VS_SWITCH_OFF'
         plain, vs_man = vs.apply(plain)
-    manifest = {'layer_version': 4, 'dsp_port_open': dsp_open, 'varispeed': vs_man, 'varispeed_cc': vs_cc, 'auto_double': ad_man, 'hook': hex(HOOK), 'cave': hex(CAVE), 'code_bytes': len(code), 'table': hex(table),
+    kit_cc, kit_man = drum_kits_cc(cfg), None
+    if kit_cc is not None:
+        plain, kit_man = add_kits(plain, stock_plain, kit_cc)
+    manifest = {'layer_version': 4, 'dsp_port_open': dsp_open, 'varispeed': vs_man, 'varispeed_cc': vs_cc, 'auto_double': ad_man, 'drum_kits': kit_man, 'hook': hex(HOOK), 'cave': hex(CAVE), 'code_bytes': len(code), 'table': hex(table),
                 'bitmap': hex(bitmap), 'mailbox': hex(mailbox), 'blob_bytes': len(blob), 'redraw': bool(cfg.get('redraw', True)),
                 'address': adr,
                 'cc': {str(cc): {'id': p['id'], 'key': p['key'], 'label': p['label'], 'mode': mode, 'from': lo, 'to': hi}
@@ -692,6 +728,9 @@ def build(cfg, outdir, stock=None):
     back, used = rp.model_decode(comp, len(patched))
     assert back == patched and used == len(comp), 'our own decoder does not reproduce the image'
     new_fw = rp.build(stock, comp, len(patched))
+    if manifest['drum_kits']:
+        t = manifest['drum_kits']['flash_tail']
+        assert rp.APPLI + rp.HDR + len(comp) <= t < len(new_fw) and all(b == 0xFF for b in new_fw[t:]), 'flash tail is not erased'
     os.makedirs(outdir, exist_ok=True)
     open(os.path.join(outdir, 'RC505PRG.BIN'), 'wb').write(new_fw)
     open(os.path.join(outdir, 'ROMINFO.TXT'), 'wb').write(env.ROMINFO)

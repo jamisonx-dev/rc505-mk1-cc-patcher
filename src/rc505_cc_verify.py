@@ -10,6 +10,7 @@
   5. the same behaviour test on the feature self-test map (cc_map_selftest.json), so every feature is exercised even when
      this map does not use it
   6. when the build has varispeed: test_varispeed against the same build without it
+  7. when the build has drum kits: test_drum_kits (the card file loader, the kit CC, kit per memory, pitch)
 All in this process (the packaged Windows tools have no Python to start). These checks show the file is well formed and
 the new code does what was meant, in an emulator; the unit itself is the last word.
 """
@@ -24,11 +25,13 @@ import check_update_file
 import emu_bootdecode
 import rc505_cc_build as b
 import rc505_env as env
+import rc505_kits as kits
 import rc505_paramdb as pdb
 import rc505_repack as rp
 import rc505_varispeed as vs
 import test_auto_double
 import test_cc_layer
+import test_drum_kits
 import test_varispeed
 
 
@@ -76,7 +79,9 @@ def run_all(outdir, say=print, stock=None):
     if man.get('auto_double'):        # auto_double: its 16-byte fast-RAM site (its code sits in the CC region)
         s = b.AD_IMG - b.BASE + (b.AD_SITE - b.AD_RUN)
         allowed += [(s, s + 16)]
-    check('image changed only where the patches go (CC hook + its region, DSP port byte, varispeed hook / MPU / regions)',
+    if man.get('drum_kits'):
+        allowed += [(a - b.BASE, z - b.BASE) for a, z in kits.patch_ranges()]
+    check('image changed only where the patches go',
           diff is not None and all(any(a <= i < z for a, z in allowed) for i in diff), '%d bytes differ' % len(diff or []))
     behaviour('behaviour test, this map', plain, man)
     try:                              # the AUTO measure copy, real fast-RAM code: doubling when built in, Roland's value when not
@@ -88,12 +93,19 @@ def run_all(outdir, say=print, stock=None):
     if man.get('varispeed'):
         try:
             cfg = json.load(open(os.path.join(outdir, 'cc_map.json'), encoding='utf-8'))
-            base = b.build_plain(dict(cfg, varispeed=False), db, stock)[0]
+            base = b.build_plain(dict(cfg, varispeed=False, drum_kits=False), db, stock)[0]
             n, fail, segs = test_varispeed.run_all(base, plain)
             check('varispeed test (stock behaviour when off, the model, pitch, MPU)', not fail,
                   '%d checks, %d stretched segments' % (n, segs) if not fail else '%d failed, first: %s' % (len(fail), fail[0][:300]))
         except Exception as e:
             check('varispeed test (stock behaviour when off, the model, pitch, MPU)', False, repr(e))
+    if man.get('drum_kits'):
+        try:
+            n, bad = test_drum_kits.run_tests(plain, fw, man['drum_kits']['cc'])
+            check('drum kit test (card file, kit CC, kit per memory, damaged files, pitch)', not bad,
+                  '%d checks' % n if not bad else '%d of %d failed, first: %s' % (len(bad), n, bad[0][:300]))
+        except Exception as e:
+            check('drum kit test (card file, kit CC, kit per memory, damaged files, pitch)', False, repr(e))
     try:
         p2, man2, _ = b.build_plain(json.load(open(os.path.join(env.RES, 'cc_map_selftest.json'))), db, stock)
         behaviour('behaviour test, feature self-test map', p2, man2)

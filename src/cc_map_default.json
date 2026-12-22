@@ -12,6 +12,8 @@
  "varispeed_cc": null,
  "dsp_port_open": true,
  "auto_double": false,
+ "drum_kits": false,
+ "drum_kits_cc": 53,
  "cc": {
   "33": {
    "param": "TRACK1/PlyLvl"

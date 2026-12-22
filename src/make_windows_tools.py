@@ -1,6 +1,6 @@
-"""Package the two Windows programs with PyInstaller.   py make_windows_tools.py     (needs: pip install pyinstaller)
+"""Package the three Windows programs with PyInstaller.   py make_windows_tools.py     (needs: pip install pyinstaller)
 
-Writes  ..\\dist\\RC-505 CC Patcher.exe  and  RC-505 CC Config.exe  (one file each, no Python needed to run them)
+Writes  ..\\dist\\RC-505 CC Patcher.exe,  RC-505 CC Config.exe  and  RC-505 Drum Kits.exe  (one file each, no Python needed to run them)
 plus README.txt. Roland's firmware is NOT put in the programs; the user gives their own copy.
 """
 import os
@@ -31,10 +31,16 @@ RC-505 CC Patcher.exe
   the two update files, the CC list and install steps. Uses the starter map, or cc_map.json next to the program (saved by
   RC-505 CC Config), or a .json map dropped with it.
 
+RC-505 Drum Kits.exe
+  Put your own sounds on the unit's rhythm section: drop sounds on a kit, press Copy, done. The unit needs firmware built
+  with "Drum kits" ticked in RC-505 CC Config; after that, changing kits never needs flashing. Keep the programs in the
+  same folder: this one reads which CC you chose from the map saved there.
+
 Never power the unit off while it says "Writing...". Back up the unit first.
 
 LICENSE: GNU GPL version 2 (LICENSE.txt). The programs include Keystone and Unicorn (GPL v2) and Capstone (BSD), unmodified,
-from the Python packages named in requirements.txt in the source repository.
+from the Python packages named in requirements.txt in the source repository. RC-505 Drum Kits includes NumPy (BSD),
+python-soundfile (BSD) and libsndfile (LGPL 2.1 or later, https://github.com/libsndfile/libsndfile), unmodified.
 """
 
 
@@ -42,16 +48,18 @@ def main():
     work = tempfile.mkdtemp(prefix='rc505_pyi_')
     common = [sys.executable, '-m', 'PyInstaller', '--onefile', '--noconfirm', '--clean', '--log-level', 'WARN',
               '--paths', HERE, '--workpath', os.path.join(work, 'work'), '--specpath', work, '--distpath', os.path.join(work, 'dist')]
-    for mod in ('unicorn', 'keystone', 'capstone'):
-        common += ['--collect-all', mod]
-    for f in DATA:
-        common += ['--add-data', os.path.join(HERE, f) + os.pathsep + '.']
-    for name, script, flag in (('RC-505 CC Patcher', 'rc505_cc_patcher.py', '--console'),
-                               ('RC-505 CC Config', 'rc505_cc_config.py', '--noconsole')):
+    add = lambda files: [x for f in files for x in ('--add-data', os.path.join(HERE, f) + os.pathsep + '.')]
+    cc = [x for mod in ('unicorn', 'keystone', 'capstone') for x in ('--collect-all', mod)] + add(DATA)
+    kit = ['--collect-all', 'soundfile'] + add(['kit_tool.html'])      # no emulator or assembler: it never builds firmware
+    for mod in ('unicorn', 'keystone', 'capstone', 'scipy', 'matplotlib', 'PIL', 'tkinter'):
+        kit += ['--exclude-module', mod]
+    for name, script, flag, extra in (('RC-505 CC Patcher', 'rc505_cc_patcher.py', '--console', cc),
+                                      ('RC-505 CC Config', 'rc505_cc_config.py', '--noconsole', cc),
+                                      ('RC-505 Drum Kits', 'rc505_drum_kits.py', '--noconsole', kit)):
         print('packaging', name, '...')
-        subprocess.run(common + [flag, '--name', name, os.path.join(HERE, script)], check=True)
+        subprocess.run(common + extra + [flag, '--name', name, os.path.join(HERE, script)], check=True)
     os.makedirs(DIST, exist_ok=True)
-    for name in ('RC-505 CC Patcher.exe', 'RC-505 CC Config.exe'):
+    for name in ('RC-505 CC Patcher.exe', 'RC-505 CC Config.exe', 'RC-505 Drum Kits.exe'):
         shutil.copy(os.path.join(work, 'dist', name), os.path.join(DIST, name))
         pe_cfg.clear_cfg(os.path.join(DIST, name))          # or the emulator checks die inside the .exe: see pe_cfg.py
         assert not pe_cfg.has_cfg(os.path.join(DIST, name))

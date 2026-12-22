@@ -13,6 +13,8 @@ Unofficial firmware patch and tools for the **original Boss RC-505** (mk1, Syste
   them first.
 - **Varispeed.** When the tempo changes, the loops change pitch with it, like tape. The stock unit keeps the pitch and
   re-slices the loop.
+- **Optional: your own drum kits.** The rhythm section plays your sounds from a file on the unit's card. Several kits at once,
+  picked by a CC or by the memory. Off by default.
 - **Optional: AUTO tracks double.** Each new track on MEASURE AUTO gets twice the length of the longest AUTO loop so far.
   Off by default.
 
@@ -27,6 +29,26 @@ Unofficial firmware patch and tools for the **original Boss RC-505** (mk1, Syste
 - print a cheat sheet
 
 **RC-505 CC Patcher** is the quick way: drop Roland's zip on it and get a patched update with a starter map.
+
+## Drum kits
+
+**RC-505 Drum Kits** makes the kits:
+
+- drop in WAV, AIFF or FLAC files, or a whole folder. It converts them and matches them to the kick, snare, hats and so on by
+  file name
+- 18 slots per kit; an empty slot keeps Roland's sound
+- several kits, about 2 MB for all of them together (about 24 seconds at full quality)
+- store a sound at half or quarter rate to save room, or for a crunchier sound at the same pitch
+- set which memory uses which kit, or switch with a CC (53 to start with, 0 = Roland's sounds)
+
+You flash once, with **Drum kits** ticked on the Build tab of RC-505 CC Config. After that, new sounds only mean copying one
+file:
+
+1. Put the unit in USB storage mode with its cable in your computer. **Back up the `ROLAND` folder** the first time.
+2. Press **Copy to the RC-505**. Or press **Build** and copy `KITS.BIN` into the `ROLAND` folder yourself.
+3. Eject the drive and leave storage mode. The unit loads the kits then, and at every power-on.
+
+To remove them, delete `ROLAND/KITS.BIN`. Without that file, or if it is damaged, the unit plays Roland's sounds.
 
 ## You need Roland's update file
 
@@ -67,6 +89,8 @@ Everything below comes from **one RC-505**, always installed through a Raspberry
 | CC layer code in its current form | yes, in a build that also had AUTO doubling on | |
 | Varispeed | yes, long sessions, beat FX included | |
 | AUTO tracks double | yes. The length is fixed: pressing early does not end the loop | |
+| Drum kits: loading from the card, kit CC, kit per memory, half / quarter rate | yes, test sessions of 16 to 27 minutes | |
+| Copying kits to the card from the Drum Kits program | **no** (the same file was copied to the card by a Raspberry Pi) | |
 | CC to switch varispeed on / off (off by default) | **no** | yes |
 | CCs for track MEASURE and LOOP LENGTH | **no** | yes |
 | The exact file the starter map produces | **no** | yes |
@@ -82,7 +106,7 @@ stock setting and needs no patch.
 
 | Folder | What |
 |---|---|
-| `src/` | The patcher, the mapping utility, and every check |
+| `src/` | The patcher, the mapping utility, the drum kit utility, and every check |
 | `storage-tools/` | Separate scripts that edit the 16 stock assigns and other settings in all 99 memories at once, over USB storage. No firmware patch needed. GPL v3, see its README |
 | `raspberry-pi/` | Optional scripts for a unit plugged into a Raspberry Pi |
 | `FINDINGS.md` | How the firmware works, as far as it is known |
@@ -95,7 +119,9 @@ Python 3.12 is what it was built and tested with.
 pip install -r requirements.txt
 py src/rc505_cc_config.py                          # the mapping utility
 py src/rc505_cc_patcher.py rc505_sys_v201.zip      # the quick patcher
-py src/make_windows_tools.py                       # builds the two .exe files (needs pyinstaller)
+py src/rc505_drum_kits.py                          # the drum kit utility
+py src/make_windows_tools.py                       # builds the three .exe files (needs pyinstaller)
+py src/test_drum_kits.py mutate                    # tests the kit code, then breaks it on purpose to test the test
 py src/unpack_stock.py rc505_sys_v201.zip          # rebuilds the parameter list from the firmware
 ```
 
@@ -103,6 +129,7 @@ py src/unpack_stock.py rc505_sys_v201.zip          # rebuilds the parameter list
 
 GPL v2 (see `LICENSE`), because the patcher uses [Keystone](https://www.keystone-engine.org/) and
 [Unicorn](https://www.unicorn-engine.org/), which are GPL v2. It also uses [Capstone](https://www.capstone-engine.org/) (BSD).
+RC-505 Drum Kits uses NumPy (BSD), python-soundfile (BSD) and [libsndfile](https://github.com/libsndfile/libsndfile) (LGPL).
 `storage-tools/` is separate and GPL v3: its name lists come from
 [westlicht/rc505-editor](https://github.com/westlicht/rc505-editor) by Simon Kallweit.
 

@@ -103,10 +103,12 @@ pre{background:var(--in);border:1px solid var(--line);border-radius:8px;padding:
  <div class="warn"><b>Before you write firmware.</b> This is unofficial firmware for the RC-505 mk1 with System Program 2.01. It has run on one unit, always installed through a Raspberry Pi; <b>nobody has yet installed it from a Windows PC</b>. The CC layer has run since 2026-11-15 (parameter sets measured on the unit's own MIDI clock), varispeed since 2026-11-16 (long sessions, beat FX included). If it ever misbehaves the unit can show SYSTEM ERROR or hang until power-cycled; the update mode below is separate from the main firmware, so the last step gets you back to Roland's original. Use the unit's own power adapter and never power off during "Writing...". Back up the unit's memories first if they matter to you.</div>
  <div class="steps">
   <div class="step"><h3>Choose what goes in the firmware</h3>
-   <p class="hint">The CC layer (the map on the CC map tab) is always in. Varispeed and the DSP port are on by default, as on the unit they were tested on; AUTO doubling is off unless you tick it.</p>
+   <p class="hint">The CC layer (the map on the CC map tab) is always in. Varispeed and the DSP port are on by default, as on the unit they were tested on; AUTO doubling and drum kits are off unless you tick them.</p>
    <p><label><input type="checkbox" id="feat-vs"> <b>Varispeed</b>: when the tempo changes, the loops change pitch with it, like tape. Without it the unit keeps the pitch and re-slices the loop (Roland's way). It is on after every power-on; a Raspberry Pi can switch it off and on (needs the DSP port below).</label></p>
    <p style="margin-left:1.6em">Switch it from any MIDI controller: <select id="vs-cc"></select> &nbsp;<span class="hint">value 64-127 = varispeed on, 0-63 = off (Roland's stretch). Works from the next loop pass; after a power-on it is on again. <b>Not tried on a real unit yet</b>, so it is off unless you pick a CC.</span></p>
    <p><label><input type="checkbox" id="feat-ad"> <b>AUTO tracks double</b>: a track on MEASURE AUTO normally gets the first loop's length, so a longer part gets cut off. With this, each new AUTO loop gets twice the longest AUTO loop already there (first loop 1x, then 2x, 4x, 8x, 16x); tempo and loop sync still come from the first loop. The length is then fixed: pressing the button early does not end the loop. If you only want AUTO to stop cutting you off, setting the track to MEASURE = FREE on the stock unit may be all you need. A track set to a number of measures keeps your number. Off = Roland's way.</label></p>
+   <p><label><input type="checkbox" id="feat-kits"> <b>Drum kits</b>: the rhythm section can play your own sounds from a file on the unit's card. Make the kits with <b>RC-505 Drum Kits</b>; changing sounds later only means copying one file, not flashing again. No file on the card = Roland's sounds. Needs varispeed.</label></p>
+   <p style="margin-left:1.6em">Pick the kit with: <select id="kit-cc"></select> &nbsp;<span class="hint">value 0 = Roland's sounds, 1 = kit 1, 2 = kit 2 ... from the next drum hit. A kit can also follow the memory.</span></p>
    <p><label><input type="checkbox" id="feat-port"> <b>Open the DSP port at power-on</b>: a hidden SysEx port that reads and writes the unit's sound-chip memory over USB. Roland only opens it from a hidden menu. The script raspberry-pi/vs_mail.py talks through it.</label></p></div>
   <div class="step"><h3>Save</h3><button class="btn" id="save2">Save map + choices</button> <span id="f-saved" class="hint"></span></div>
   <div class="step"><h3>Build the firmware and run every offline check</h3><p class="hint">About two minutes, or about seven with varispeed. Runs the patch in an emulator against every CC and all 808 parameters, plays test loops through varispeed, and runs the unit's real boot decompressor on the file.</p><button class="btn pri" id="b-build">Build + check</button> <button class="btn" id="b-folder">Open the folder with the update files</button> <span id="f-built" class="hint"></span></div>
@@ -132,7 +134,7 @@ pre{background:var(--in);border:1px solid var(--line);border-radius:8px;padding:
 <script>
 const $ = (q, el) => (el || document).querySelector(q);
 const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const k in (attrs || {})) { if (k === 'class') e.className = attrs[k]; else if (k.startsWith('on')) e.addEventListener(k.slice(2), attrs[k]); else if (attrs[k] !== null && attrs[k] !== undefined) e.setAttribute(k, attrs[k]); } for (const kid of kids) e.append(kid); return e; };
-let S = null, P = [], byKey = {}, map = {}, adr = {}, vsCC = null, dirty = false, pickCC = null;
+let S = null, P = [], byKey = {}, map = {}, adr = {}, vsCC = null, kitCC = null, dirty = false, pickCC = null;
 const ADR_INFO = {select_hi: ['SELECT HI', 'parameter number divided by 128 (whole part)'], select_lo: ['SELECT LO', 'parameter number, remainder of 128'],
   set_scaled: ['SET SCALED', '0-127, spread over the parameter\'s whole range: acts at once'], value_hi: ['VALUE HI', 'exact value divided by 128 (whole part); send before SET EXACT'],
   set_exact: ['SET EXACT', 'exact value, remainder of 128: acts at once']};
@@ -141,6 +143,7 @@ async function api(path, body) {
   const r = await fetch(path, body === undefined ? {} : {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
   return r.json();
 }
+function kitsOn() { return $('#feat-kits').checked && $('#feat-vs').checked; }
 function freeCCs() { const out = []; for (let c = 0; c < 128; c++) if (!S.assign_ccs.includes(c) && !S.reserved_ccs.includes(c)) out.push(c); return out; }
 function entry(cc) { let e = map[cc]; if (e === undefined) return null; if (typeof e !== 'object') e = map[cc] = {param: e}; return e; }
 let LOOPER = [], LOOPER_BY = {};
@@ -199,6 +202,7 @@ function renderMap() {
   for (const cc of freeCCs()) {
     if (adrByCC[cc]) { tb.append(el('tr', {class: 'fixed'}, el('td', {class: 'cc'}, 'CC ' + cc), el('td', {colspan: 6}, ADR_INFO[adrByCC[cc]][0] + ' (reach any parameter by number, below)'))); continue; }
     if (cc === vsCC && $('#feat-vs').checked) { tb.append(el('tr', {class: 'fixed'}, el('td', {class: 'cc'}, 'CC ' + cc), el('td', {colspan: 6}, 'Varispeed on / off: 64-127 on, 0-63 off (change or remove it on the Build tab)'))); continue; }
+    if (cc === kitCC && kitsOn()) { tb.append(el('tr', {class: 'fixed'}, el('td', {class: 'cc'}, 'CC ' + cc), el('td', {colspan: 6}, 'Drum kit: 0 = Roland\'s sounds, 1, 2, 3 ... = your kits (change it on the Build tab)'))); continue; }
     const e = entry(cc), p = e ? paramOf(e) : null, tr = el('tr');
     tr.append(el('td', {class: 'cc'}, 'CC ' + cc));
     tr.append(el('td', {}, el('button', {class: 'pick' + (p ? '' : ' empty'), onclick: () => openPicker(cc)}, p ? p.label : 'not used: click to choose')));
@@ -226,13 +230,16 @@ function renderMap() {
   const ab = $('#adrtable tbody'); ab.innerHTML = '';
   for (const k of ['select_hi', 'select_lo', 'set_scaled', 'value_hi', 'set_exact']) {
     const sel = el('select', {onchange: ev => { const n = +ev.target.value; if (map[n] !== undefined) { alert('CC ' + n + ' is used in the map above. Clear it there first.'); renderMap(); return; } adr[k] = n; setDirty(true); renderMap(); }});
-    for (const c of freeCCs()) if ((c === adr[k] || !Object.values(adr).includes(c)) && !(c === vsCC && $('#feat-vs').checked)) sel.append(el('option', {value: c}, 'CC ' + c));
+    for (const c of freeCCs()) if ((c === adr[k] || !Object.values(adr).includes(c)) && !(c === vsCC && $('#feat-vs').checked) && !(c === kitCC && kitsOn())) sel.append(el('option', {value: c}, 'CC ' + c));
     sel.value = adr[k];
     ab.append(el('tr', {}, el('td', {}, el('b', {}, ADR_INFO[k][0])), el('td', {}, sel), el('td', {class: 'hint'}, ADR_INFO[k][1])));
   }
   const vs = $('#vs-cc'); vs.innerHTML = ''; vs.append(el('option', {value: ''}, 'no CC'));
-  for (const c of freeCCs()) if (c === vsCC || (!Object.values(adr).includes(c) && map[c] === undefined)) vs.append(el('option', {value: c}, 'CC ' + c));
+  for (const c of freeCCs()) if (c === vsCC || (!Object.values(adr).includes(c) && map[c] === undefined && !(c === kitCC && kitsOn()))) vs.append(el('option', {value: c}, 'CC ' + c));
   vs.value = vsCC === null ? '' : vsCC; vs.disabled = !$('#feat-vs').checked;
+  const kc = $('#kit-cc'); kc.innerHTML = '';
+  for (const c of freeCCs()) if (c === kitCC || (!Object.values(adr).includes(c) && map[c] === undefined && c !== vsCC)) kc.append(el('option', {value: c}, 'CC ' + c));
+  kc.value = kitCC; $('#feat-kits').disabled = !$('#feat-vs').checked; kc.disabled = !kitsOn();
 }
 
 function openPicker(cc) { pickCC = cc; $('#psearch').value = ''; renderPicker(); $('#picker').showModal(); $('#psearch').focus(); }
@@ -291,6 +298,7 @@ function renderSheet() {
   }
   const a = S.map.address || S.default_address;
   if (S.map.varispeed !== false && vsCC !== null) tb.append(el('tr', {}, el('td', {class: 'cc'}, 'CC ' + vsCC), el('td', {}, 'Varispeed on / off'), el('td', {}, 'Switch'), el('td', {}, '64-127 = on (loops follow the tempo like tape), 0-63 = off (Roland\'s stretch); on after every power-on')));
+  if (S.map.drum_kits === true) tb.append(el('tr', {}, el('td', {class: 'cc'}, 'CC ' + kitCC), el('td', {}, 'Drum kit'), el('td', {}, 'Select'), el('td', {}, '0 = Roland\'s sounds, 1, 2, 3 ... = the kits in KITS.BIN; from the next drum hit')));
   h.append(el('h2', {}, 'RC-505 fixed CC map (same in every memory)'), el('p', {class: 'hint'}, 'Any MIDI channel while the unit\'s Omni is on (factory setting), else its receive channel. CC 1-31 and 64-95 are the unit\'s own ASSIGN sources.'), t,
     el('h2', {}, 'Any parameter by number'), el('p', {}, 'CC ' + a.select_hi + ' = number / 128,  CC ' + a.select_lo + ' = number % 128,  then CC ' + a.set_scaled + ' = 0-127 across the whole range;  or CC ' + a.value_hi + ' = value / 128 then CC ' + a.set_exact + ' = value % 128 for an exact value. About 20 ms between two sets.'));
 }
@@ -319,6 +327,7 @@ async function load() {
   LOOPER = S.looper_targets || []; LOOPER_BY = {}; for (const p of LOOPER) LOOPER_BY[p.name] = p;
   map = JSON.parse(JSON.stringify(S.map.cc || {})); adr = Object.assign({}, S.default_address, S.map.address || {});
   vsCC = S.map.varispeed_cc === undefined ? S.default_varispeed_cc : (S.map.varispeed_cc === false ? null : S.map.varispeed_cc);
+  kitCC = S.map.drum_kits_cc ?? S.default_drum_kits_cc; $('#feat-kits').checked = S.map.drum_kits === true;
   $('#redraw').checked = S.map.redraw !== false;
   $('#feat-vs').checked = S.map.varispeed !== false;
   $('#feat-port').checked = S.map.dsp_port_open !== false;
@@ -327,9 +336,11 @@ async function load() {
   if (!S.have_stock) document.querySelector('nav button[data-t=setup]').click();
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => { document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === 't-' + b.dataset.t)); if (b.dataset.t === 'all') renderAll(); if (b.dataset.t === 'sheet') renderSheet(); });
-$('#save').onclick = $('#save2').onclick = async () => { const r = await api('/api/save', {address: adr, redraw: $('#redraw').checked, varispeed: $('#feat-vs').checked, varispeed_cc: vsCC, auto_double: $('#feat-ad').checked, dsp_port_open: $('#feat-port').checked, cc: map}); if (r.error) { $('#savemsg').textContent = 'Not saved: ' + r.error; $('#savemsg').className = 'err'; return; } S = r.state; setDirty(false); renderSheet(); };
+$('#save').onclick = $('#save2').onclick = async () => { const r = await api('/api/save', {address: adr, redraw: $('#redraw').checked, varispeed: $('#feat-vs').checked, varispeed_cc: vsCC, auto_double: $('#feat-ad').checked, drum_kits: kitsOn(), drum_kits_cc: kitCC, dsp_port_open: $('#feat-port').checked, cc: map}); if (r.error) { $('#savemsg').textContent = 'Not saved: ' + r.error; $('#savemsg').className = 'err'; return; } S = r.state; setDirty(false); renderSheet(); };
 $('#redraw').onchange = $('#feat-port').onchange = $('#feat-ad').onchange = () => setDirty(true);
 $('#feat-vs').onchange = () => { setDirty(true); renderMap(); };
+$('#feat-kits').onchange = () => { if ($('#feat-kits').checked && (map[kitCC] !== undefined || kitCC === vsCC || Object.values(adr).includes(kitCC))) { const c = freeCCs().find(c => map[c] === undefined && c !== vsCC && !Object.values(adr).includes(c)); if (c === undefined) { alert('No free CC left for the drum kit. Clear one on the CC map tab first.'); $('#feat-kits').checked = false; return; } kitCC = c; } setDirty(true); renderMap(); };
+$('#kit-cc').onchange = ev => { kitCC = +ev.target.value; setDirty(true); renderMap(); };
 $('#vs-cc').onchange = ev => { vsCC = ev.target.value === '' ? null : +ev.target.value; setDirty(true); renderMap(); };
 $('#psearch').oninput = renderPicker; $('#pclose').onclick = () => $('#picker').close();
 $('#filter').oninput = renderAll; $('#showblocked').onchange = renderAll;

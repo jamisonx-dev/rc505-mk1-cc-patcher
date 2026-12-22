@@ -69,7 +69,7 @@ def map_md5(cfg):
     except (build.MapError, KeyError, ValueError, TypeError):
         return 'invalid'
     feats = [bool(cfg.get(k, d)) for k, d in sorted(build.FEATURE_DEFAULTS.items())]
-    canon = [sorted(adr.items()), bool(cfg.get('redraw', True)), feats, build.varispeed_cc(cfg),
+    canon = [sorted(adr.items()), bool(cfg.get('redraw', True)), feats, build.varispeed_cc(cfg), build.drum_kits_cc(cfg),
              sorted((cc, p['key'] if p['id'] is None else p['id'], mode, lo, hi) for cc, (p, mode, lo, hi) in entries.items())]
     return hashlib.md5(json.dumps(canon).encode()).hexdigest()
 
@@ -117,7 +117,8 @@ def job_build(say):
     say('building from the saved map (%d CCs mapped)%s%s ...' % (len(cfg.get('cc') or {}),
         ' + varispeed' if cfg.get('varispeed', build.FEATURE_DEFAULTS['varispeed']) else '',
         ' + DSP port open' if cfg.get('dsp_port_open', build.FEATURE_DEFAULTS['dsp_port_open']) else '')
-        + (' + AUTO doubling' if cfg.get('auto_double', build.FEATURE_DEFAULTS['auto_double']) else ''))
+        + (' + AUTO doubling' if cfg.get('auto_double', build.FEATURE_DEFAULTS['auto_double']) else '')
+        + (' + drum kits' if build.drum_kits_cc(cfg) is not None else ''))
     save_status(built_map='', verified=False, staged_dir='', bin_md5='')
     man = build.build(cfg, OUT_DIR, stock)
     say('patch: %d bytes of code + tables = %d of %d bytes in the unused region' % (man['code_bytes'], man['blob_bytes'], build.CAVE_END - build.CAVE))
@@ -238,6 +239,7 @@ def state():
     match = st.get('built_map') == cur
     return {'params': DB, 'map': cfg, 'assign_ccs': sorted(build.ASSIGN_CCS), 'reserved_ccs': sorted(build.RESERVED_CCS),
             'default_address': build.DEFAULT_ADDRESS, 'default_varispeed_cc': build.VARISPEED_CC_DEFAULT,
+            'default_drum_kits_cc': build.kits.KIT_CC_DEFAULT,
             'looper_targets': [dict(build.looper_info(n), name=n, picker='Looper (steps like the menu knob)') for n in build.LOOPER_TARGETS], 'fx_types': pdb.FX_TYPES, 'settings': load_settings(),
             'have_stock': env.have_stock(), 'midi_outs': link_mod.pc_midi_outs(), 'data_dir': env.DATA, 'out_dir': OUT_DIR,
             'status': {'built': match, 'verified': bool(st.get('verified')) and match,
@@ -288,6 +290,8 @@ class Handler(BaseHTTPRequestHandler):
                 cfg[k] = bool(body.get(k, load_map().get(k, d)))
             vs_cc = body['varispeed_cc'] if 'varispeed_cc' in body else load_map().get('varispeed_cc', build.VARISPEED_CC_DEFAULT)
             cfg['varispeed_cc'] = None if vs_cc is None or vs_cc is False or vs_cc == '' else int(vs_cc)
+            kit_cc = body.get('drum_kits_cc', load_map().get('drum_kits_cc'))
+            cfg['drum_kits_cc'] = build.kits.KIT_CC_DEFAULT if kit_cc in (None, '') else int(kit_cc)
             cfg['cc'] = body.get('cc') or {}
             try:
                 build.check_map(cfg, DB)

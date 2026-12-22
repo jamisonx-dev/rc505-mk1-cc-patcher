@@ -43,6 +43,8 @@ This folder holds an update for the RC-505, made from Roland's System Program 2.
 THE WAY BACK: the same steps with the RC505PRG.BIN and ROMINFO.TXT from Roland's own rc505_sys_v201.zip.
 The update mode is separate from the main firmware, so it stays reachable even if the main firmware misbehaves.
 
+If this firmware has drum kits in it (see "CC map.txt"): make the kits with RC-505 Drum Kits and copy them to the unit's card.
+
 RC-505 CC Config (the program next to the patcher) can do steps 3-4 for you and has sliders to try every parameter.
 """
 
@@ -57,7 +59,8 @@ def cheat_sheet(man, db):
              'AUTO tracks double (each new MEASURE AUTO loop = 2 x the longest AUTO loop already there): %s' % (
                  'YES' if man.get('auto_double') else 'no, Roland\'s way (every AUTO track = the first loop\'s length)'),
              ] + (['Varispeed on / off: CC %d, value 64-127 = on, 0-63 = off (Roland\'s stretch), from the next loop pass' % man['varispeed_cc']]
-                  if man.get('varispeed') and man.get('varispeed_cc') is not None else []) + [
+                  if man.get('varispeed') and man.get('varispeed_cc') is not None else []) + ['Drum kits from ROLAND/KITS.BIN on the card: %s' % (
+                 'YES, CC %d picks the kit (0 = Roland\'s sounds)' % man['drum_kits']['cc'] if man.get('drum_kits') else 'no')] + [
              'DSP port open at power-on (hidden SysEx port; raspberry-pi/vs_mail.py uses it): %s' % ('YES' if man.get('dsp_port_open') else 'no'), '',
              'FIXED MAP', '%-7s %-44s %-7s %s' % ('CC', 'parameter', 'mode', 'stored range covered')]
     for cc, e in sorted(man['cc'].items(), key=lambda kv: int(kv[0])):
@@ -142,7 +145,8 @@ def patch(args, say=print):
     tmp = tempfile.mkdtemp(prefix='rc505cc_')
     say('Adding the CC layer (%d CCs in the fixed map)%s%s ...' % (len(cfg.get('cc') or {}),
         ' + varispeed' if cfg.get('varispeed', build.FEATURE_DEFAULTS['varispeed']) else '',
-        ' + DSP port open' if cfg.get('dsp_port_open', build.FEATURE_DEFAULTS['dsp_port_open']) else ''))
+        (' + DSP port open' if cfg.get('dsp_port_open', build.FEATURE_DEFAULTS['dsp_port_open']) else '')
+        + (' + drum kits' if build.drum_kits_cc(cfg) is not None else '')))
     man = build.build(cfg, tmp, stock)
     say('Checking the result (about two minutes, about seven with varispeed): the real boot code and the patch are run in an emulator ...')
     if not verify.run_all(tmp, say, stock):

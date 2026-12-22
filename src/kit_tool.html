@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RC-505 Drum Kits</title>
+<style>
+:root{--bg:#f6f5f2;--panel:#fff;--ink:#1d1d1b;--mute:#6b6a66;--line:#e2dfd8;--accent:#c2410c;--accent-ink:#fff;--ok:#15803d;--bad:#b91c1c;--hover:#f1eee8;--drop:#fff7ed}
+@media (prefers-color-scheme:dark){:root{--bg:#171716;--panel:#222120;--ink:#ecebe8;--mute:#a19f99;--line:#383633;--accent:#f97316;--accent-ink:#1a0d03;--ok:#4ade80;--bad:#f87171;--hover:#2b2a28;--drop:#3a2414}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:2}
+h1{font-size:17px;margin:0 8px 0 0}
+.meter{flex:1;min-width:220px}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.bar.over i{background:var(--bad)}
+.small{font-size:12px;color:var(--mute)}
+button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:5px 11px;cursor:pointer}
+button:hover{background:var(--hover)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+button.icon{padding:3px 8px}
+main{display:grid;grid-template-columns:260px 1fr;gap:20px;padding:20px;max-width:1200px;margin:0 auto}
+@media (max-width:760px){main{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+#kitpanel{overflow-x:auto}
+.kit{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:7px;cursor:pointer}
+.kit:hover{background:var(--hover)}
+.kit.sel{background:var(--drop);outline:1px solid var(--accent)}
+.cc{font:600 12px ui-monospace,Consolas,monospace;color:var(--accent);min-width:46px}
+.kit .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kitbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.kitbar h2{font-size:16px;margin:0;flex:1}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--mute);margin-bottom:12px}
+.drop.on,tr.on td{background:var(--drop);border-color:var(--accent)}
+table{width:100%;border-collapse:collapse}
+td,th{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-weight:600;font-size:12px;color:var(--mute)}
+td.src{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stock{color:var(--mute);font-style:italic}
+.err{color:var(--bad)}
+.okc{color:var(--ok)}
+#msg{min-height:20px;margin-top:4px}
+#report{margin-top:10px}
+#report div{font-size:13px}
+.help{color:var(--mute);font-size:13px;margin-top:14px}
+.help b{color:var(--ink)}
+input[type=file]{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>RC-505 Drum Kits</h1>
+  <div class="meter">
+    <div class="bar" id="bar"><i id="fill" style="width:0"></i></div>
+    <div class="small" id="room">…</div>
+  </div>
+  <button class="primary" id="build">Build KITS.BIN</button>
+  <button id="pc">Copy to the RC-505</button>
+  <button id="open">Open folder</button>
+  <div style="flex-basis:100%" class="small" id="msg"></div>
+</header>
+<main>
+  <section class="panel">
+    <div class="small" style="margin-bottom:6px">Kits = <span class="kcc"></span> values (0 = stock)</div>
+    <div id="kits"></div>
+    <button id="add" style="margin-top:10px;width:100%">+ New kit</button>
+    <button id="memv" style="margin-top:8px;width:100%">Memories → kits</button>
+    <div class="help">
+      <b>How it works.</b> Drop sounds on a kit's slots (any WAV/AIFF/FLAC, any rate, stereo is fine): they are
+      converted to what the RC plays and stored under the right name. Empty slots keep the stock sound.
+      Put the RC-505 in <b>USB storage mode</b> with its cable in this computer and press <b>Copy to the RC-505</b>.
+      Leaving storage mode loads the kits; they also load at every power-on. Send <span class="kcc"></span> = kit number
+      to play one, 0 for stock.<br><br>
+      <b>No copy button?</b> Press <b>Build</b>, then <b>Open folder</b>, and copy KITS.BIN into the ROLAND folder on the
+      unit's card (<span id="cardname"></span>) yourself.<br><br>
+      <b>The unit needs the drum kit firmware</b>: RC-505 CC Config, Build tab, tick <b>Drum kits</b>. On any other
+      firmware the file does nothing.
+    </div>
+    <div class="help" id="stockbox" style="display:none">
+      <b>Hear the stock sounds.</b> Give this tool your copy of Roland's update (rc505_sys_v201.zip).
+      <button class="icon" id="stockgive" style="margin-top:6px">Choose the file…</button>
+    </div>
+  </section>
+  <section class="panel" id="mempanel" style="display:none">
+    <div class="kitbar"><h2>Memories → kits</h2><button class="icon" id="back">Back to kits</button></div>
+    <div class="small" style="margin-bottom:10px">Pick a kit for any RC-505 memory: switching to that memory switches the
+      drums. <b>keep</b> = that memory leaves whatever kit is playing. <span class="kcc"></span> still works and wins until the next memory
+      change. Takes effect after the next copy to the unit.</div>
+    <div id="mems" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 14px"></div>
+  </section>
+  <section class="panel" id="kitpanel">
+    <div class="kitbar">
+      <h2 id="kname">No kit selected</h2>
+      <button class="icon" id="ren" title="Rename">Rename</button>
+      <button class="icon" id="up" title="Lower CC number">▲</button>
+      <button class="icon" id="down" title="Higher CC number">▼</button>
+      <button class="icon" id="folder" title="Open this kit's folder">Folder</button>
+      <button class="icon" id="del" title="Delete (moved to the _deleted folder)">Delete</button>
+    </div>
+    <div class="drop" id="bulk">Drop many files or a whole folder here: each goes to the slot its name matches
+      (kick, snare, hh / closed hat, open hat, clap, rim …). Drop on a single row to choose the slot yourself.</div>
+    <table>
+      <thead><tr><th>Slot</th><th>Note</th><th>Sound</th><th>Length</th><th title="Stored at a lower rate = less memory; played back at the right pitch by holding (gritty) or interpolating (smoother) samples">Stored as</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div id="report"></div>
+  </section>
+</main>
+<input type="file" id="pick" accept=".wav,.aif,.aiff,.flac,audio/*">
+<input type="file" id="stockpick" accept=".zip,.bin">
+<script>
+let S = null, sel = null, pickRole = null, audio = null, view = 'kit';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function msg(t, cls){ $('msg').className = 'small ' + (cls||''); $('msg').innerHTML = t; }
+async function api(path, body, raw){
+  const r = await fetch(path, {method:'POST', body: raw !== undefined ? raw : JSON.stringify(body||{})});
+  const j = await r.json().catch(() => ({error:'no answer'}));
+  if (!r.ok || j.error) throw new Error(j.error || r.status);
+  return j;
+}
+async function load(){
+  S = await (await fetch('/api/state')).json();
+  if (!S.kits.find(k => k.dir === sel)) sel = S.kits.length ? S.kits[0].dir : null;
+  draw();
+}
+function secs(b){ return (b / 2 / S.rate); }
+function draw(){
+  const pct = Math.min(100, 100 * S.used / S.room);
+  $('fill').style.width = pct + '%';
+  $('bar').classList.toggle('over', S.used > S.room);
+  $('room').innerHTML = `memory: ${(S.used/1024).toFixed(0)} of ${(S.room/1024).toFixed(0)} KB (${secs(S.used).toFixed(1)} of ${secs(S.room).toFixed(1)} s at full rate; ½ / ¼ rate sounds take ½ / ¼)`
+    + (S.used > S.room ? ' <span class="err">— too much: remove or shorten sounds</span>' : '')
+    + (S.built ? ` · last build ${S.built.when}, ${(S.built.bytes/1024).toFixed(0)} KB` : ' · not built yet');
+  $('pc').disabled = !S.rc_drive || !S.kits.length;
+  $('pc').title = S.rc_drive ? 'Card found at ' + S.rc_drive : 'No RC-505 card found: put the unit in USB storage mode, cable in this computer';
+  document.querySelectorAll('.kcc').forEach(e => e.textContent = 'CC ' + S.cc);
+  $('cardname').textContent = S.card;
+  $('stockbox').style.display = S.have_stock ? 'none' : '';
+  $('kits').innerHTML = S.kits.map(k =>
+    `<div class="kit ${k.dir===sel?'sel':''}" data-d="${esc(k.dir)}"><span class="cc">Kit ${k.cc}</span>`
+    + `<span class="n">${esc(k.name)}</span><span class="small">${Object.keys(k.slots).length}/18</span></div>`).join('')
+    || '<div class="small">No kits yet.</div>';
+  document.querySelectorAll('.kit').forEach(e => e.onclick = () => { sel = e.dataset.d; view = 'kit'; $('report').innerHTML=''; draw(); });
+  $('mempanel').style.display = view === 'mem' ? '' : 'none';
+  $('kitpanel').style.display = view === 'mem' ? 'none' : '';
+  const opts = '<option value="">keep</option><option value="stock">stock</option>'
+    + S.kits.map(k => `<option value="${esc(k.dir)}">${k.cc}: ${esc(k.name)}</option>`).join('');
+  $('mems').innerHTML = Array.from({length: 99}, (_, i) => i + 1).map(m =>
+    `<label style="display:flex;align-items:center;gap:8px"><span class="cc" style="min-width:34px">M${String(m).padStart(2,'0')}</span>`
+    + `<select data-mem="${m}" style="flex:1;font:inherit;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:3px">${opts}</select></label>`).join('');
+  document.querySelectorAll('[data-mem]').forEach(e => { e.value = S.memories[e.dataset.mem] || '';
+    e.onchange = async () => { try { await api('/api/memory', {mem: +e.dataset.mem, value: e.value});
+      msg(`Memory ${e.dataset.mem} → ${e.value ? e.selectedOptions[0].text : 'keep'}. Copy to the RC-505 to use it.`, 'okc'); }
+      catch(err){ msg(esc(err.message), 'err'); } load(); }; });
+  const k = S.kits.find(k => k.dir === sel);
+  document.querySelectorAll('.kitbar button').forEach(b => b.disabled = !k);
+  $('bulk').style.display = k ? '' : 'none';
+  $('kname').textContent = k ? `Kit ${k.cc}: ${k.name}` : 'No kit selected — add one';
+  $('rows').innerHTML = !k ? '' : S.slots.map(s => {
+    const v = k.slots[s.role];
+    const src = !v ? '<span class="stock">stock</span>' : v.error ? `<span class="err">${esc(v.error)}</span>` : esc(v.src);
+    const len = v && !v.error ? (v.sec*1000).toFixed(0) + ' ms' : '';
+    const sty = 'font:inherit;font-size:12px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:1px 2px';
+    const opt = !v || v.error ? '' :
+      `<select data-rate="${s.role}" style="${sty}">` + [[1,'full'],[2,'½ rate'],[4,'¼ rate']].map(([r,t]) =>
+        `<option value="${r}"${v.rate===r?' selected':''}>${t}</option>`).join('') + '</select>'
+      + (v.rate > 1 ? ` <select data-mode="${s.role}" style="${sty}"><option value="hold"${!v.interp?' selected':''}>hold</option>`
+        + `<option value="interp"${v.interp?' selected':''}>interp</option></select>` : '')
+      + ` <span class="small">${(v.bytes/1024).toFixed(0)} KB</span>`;
+    return `<tr data-r="${s.role}"><td>${esc(s.label)}</td><td class="small">${s.note}</td><td class="src" title="${v&&v.src?esc(v.src):''}">${src}</td>`
+      + `<td class="small">${len}</td><td style="white-space:nowrap">${opt}</td><td style="white-space:nowrap;text-align:right">`
+      + (v && !v.error ? `<button class="icon" data-play="${s.role}" title="Play (as the unit will)">▶</button> ` : '')
+      + (S.have_stock ? `<button class="icon" data-stock="${s.role}" title="Play the stock sound">stock ▶</button> ` : '')
+      + `<button class="icon" data-pick="${s.role}">Choose…</button>`
+      + (v ? ` <button class="icon" data-clear="${s.role}" title="Back to stock">✕</button>` : '') + '</td></tr>';
+  }).join('');
+  document.querySelectorAll('[data-play]').forEach(b => b.onclick = () => play(`/api/audio?kit=${encodeURIComponent(sel)}&role=${b.dataset.play}&t=${Date.now()}`));
+  document.querySelectorAll('[data-stock]').forEach(b => b.onclick = () => play(`/api/stock?role=${b.dataset.stock}`));
+  document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { pickRole = b.dataset.pick; $('pick').value=''; $('pick').click(); });
+  document.querySelectorAll('[data-clear]').forEach(b => b.onclick = async () => { await api('/api/clear', {kit: sel, role: b.dataset.clear}); load(); });
+  const setOpt = async role => {
+    const r = document.querySelector(`[data-rate="${role}"]`), m = document.querySelector(`[data-mode="${role}"]`);
+    try { await api('/api/slotopt', {kit: sel, role, rate: +r.value, mode: m ? m.value : 'hold'}); }
+    catch(e){ msg(esc(e.message), 'err'); }
+    load();
+  };
+  document.querySelectorAll('[data-rate]').forEach(e => e.onchange = () => setOpt(e.dataset.rate));
+  document.querySelectorAll('[data-mode]').forEach(e => e.onchange = () => setOpt(e.dataset.mode));
+  document.querySelectorAll('#rows tr').forEach(tr => {
+    tr.ondragover = e => { e.preventDefault(); e.stopPropagation(); tr.classList.add('on'); };
+    tr.ondragleave = () => tr.classList.remove('on');
+    tr.ondrop = async e => { e.preventDefault(); e.stopPropagation(); tr.classList.remove('on');
+      const f = (await filesOf(e.dataTransfer))[0]; if (f) put(tr.dataset.r, f); };
+  });
+}
+function play(url){ if (audio) audio.pause(); audio = new Audio(url); audio.play().catch(() => msg('Could not play that.', 'err')); }
+async function put(role, f){
+  msg('Converting ' + esc(f.name) + '…');
+  try {
+    const j = await api(`/api/upload?kit=${encodeURIComponent(sel)}&role=${role}&name=${encodeURIComponent(f.name)}`, null, await f.arrayBuffer());
+    msg(`${esc(f.name)} → ${esc(S.slots.find(s=>s.role===role).label)}, ${(j.put.sec*1000).toFixed(0)} ms` + (j.put.clipped ? ' <span class="err">(was louder than full scale: clipped)</span>' : ''), 'okc');
+  } catch(e){ msg(esc(e.message), 'err'); }
+  load();
+}
+$('pick').onchange = () => { const f = $('pick').files[0]; if (f && pickRole) put(pickRole, f); };
+async function filesOf(dt){
+  const out = [], walk = async en => {
+    if (!en) return;
+    if (en.isFile) out.push(await new Promise(r => en.file(r)));
+    else if (en.isDirectory){ const rd = en.createReader(); let batch;
+      do { batch = await new Promise(r => rd.readEntries(r)); for (const c of batch) await walk(c); } while (batch.length); }
+  };
+  const items = [...(dt.items || [])].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry());
+  if (items.length && items[0]) { for (const en of items) await walk(en); }
+  else out.push(...dt.files);
+  return out.filter(f => /\.(wav|aiff?|flac)$/i.test(f.name));
+}
+const bulk = $('bulk');
+bulk.ondragover = e => { e.preventDefault(); bulk.classList.add('on'); };
+bulk.ondragleave = () => bulk.classList.remove('on');
+bulk.ondrop = async e => {
+  e.preventDefault(); bulk.classList.remove('on');
+  const files = await filesOf(e.dataTransfer), lines = [];
+  if (!files.length) return msg('No sound files in that drop (WAV, AIFF or FLAC).', 'err');
+  msg(`Converting ${files.length} files…`);
+  for (const f of files){
+    try {
+      const j = await api(`/api/auto?kit=${encodeURIComponent(sel)}&name=${encodeURIComponent(f.name)}`, null, await f.arrayBuffer());
+      lines.push(j.ok ? `<div class="okc">✓ ${esc(f.name)} → ${esc(S.slots.find(s=>s.role===j.put.role).label)}</div>`
+                      : `<div class="err">✗ ${esc(f.name)}: ${esc(j.why)} — drop it on a row instead</div>`);
+    } catch(err){ lines.push(`<div class="err">✗ ${esc(err.message)}</div>`); }
+  }
+  $('report').innerHTML = lines.join('');
+  msg('Done. Later files win when two match the same slot; check the list below.', 'okc');
+  load();
+};
+$('memv').onclick = () => { view = 'mem'; draw(); };
+$('back').onclick = () => { view = 'kit'; draw(); };
+$('add').onclick = async () => { const n = prompt('Name for the new kit:', 'My kit ' + (S.kits.length + 1)); if (n === null) return;
+  const j = await api('/api/kit', {action:'add', name:n}); sel = j.dir; load(); };
+$('ren').onclick = async () => { const k = S.kits.find(k => k.dir === sel); const n = prompt('Kit name:', k.name); if (n) { await api('/api/kit', {action:'rename', dir:sel, name:n}); load(); } };
+$('up').onclick = async () => { await api('/api/kit', {action:'up', dir:sel}); load(); };
+$('down').onclick = async () => { await api('/api/kit', {action:'down', dir:sel}); load(); };
+$('folder').onclick = () => api('/api/open_folder', {kit: sel});
+$('del').onclick = async () => { const k = S.kits.find(k => k.dir === sel);
+  if (!confirm(`Delete kit "${k.name}"? (Its folder is moved to the _deleted folder, not erased.) Kits after it move down one CC number.`)) return;
+  await api('/api/kit', {action:'delete', dir:sel}); sel = null; load(); };
+$('build').onclick = async () => { msg('Building…');
+  try { const j = await api('/api/build'); msg(`Built KITS.BIN: ${(j.bytes/1024).toFixed(0)} KB, ${S.kits.length} kits. Now put the RC-505 in storage mode and copy it.`, 'okc'); }
+  catch(e){ msg(esc(e.message), 'err'); } load(); };
+async function send(path){ msg('Copying to the RC-505…');
+  try { const j = await api(path); msg(esc(j.text), 'okc'); }
+  catch(e){ msg(esc(e.message), 'err'); } load(); }
+$('pc').onclick = () => send('/api/copy');
+$('open').onclick = () => api('/api/open_folder', {});
+$('stockgive').onclick = () => $('stockpick').click();
+$('stockpick').onchange = async () => { const f = $('stockpick').files[0]; if (!f) return; msg('Checking ' + esc(f.name) + '…');
+  try { await api('/api/stock_file', null, await f.arrayBuffer()); msg('Roland update file accepted: the stock ▶ buttons work now.', 'okc'); }
+  catch(e){ msg(esc(e.message), 'err'); } $('stockpick').value = ''; load(); };
+setInterval(async () => { try { const j = await (await fetch('/api/ping')).json();
+  if (S && j.rc_drive !== S.rc_drive){ S.rc_drive = j.rc_drive; draw(); } } catch(e){} }, 5000);
+load();
+</script>
+</body>
+</html>
