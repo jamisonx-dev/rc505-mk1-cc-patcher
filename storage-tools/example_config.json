@@ -1,0 +1,127 @@
+{
+ "_note": "EXAMPLE: running this REPLACES all 16 assigns in all 99 memories (clear_others also switches off slots not listed). Copy it, edit it, keep only the parts you want. Values are stored integers, see FORMAT.md.",
+ "assigns": {
+  "mem_ids": "all",
+  "clear_others": true,
+  "assigns": [
+   {
+    "slot": 1,
+    "src": {
+     "cc": 1
+    },
+    "tgt": "ALL START/STOP"
+   },
+   {
+    "slot": 2,
+    "src": {
+     "cc": 2
+    },
+    "tgt": "TR1 REC/PLAY"
+   },
+   {
+    "slot": 3,
+    "src": {
+     "cc": 3
+    },
+    "tgt": "TR2 REC/PLAY"
+   },
+   {
+    "slot": 4,
+    "src": {
+     "cc": 4
+    },
+    "tgt": "TR3 REC/PLAY"
+   },
+   {
+    "slot": 5,
+    "src": {
+     "cc": 5
+    },
+    "tgt": "TR4 REC/PLAY"
+   },
+   {
+    "slot": 6,
+    "src": {
+     "cc": 6
+    },
+    "tgt": "TR5 REC/PLAY"
+   },
+   {
+    "slot": 7,
+    "src": {
+     "cc": 7
+    },
+    "tgt": "TR1 PLAY/STOP"
+   },
+   {
+    "slot": 8,
+    "src": {
+     "cc": 8
+    },
+    "tgt": "TR2 PLAY/STOP"
+   },
+   {
+    "slot": 9,
+    "src": {
+     "cc": 9
+    },
+    "tgt": "TR3 PLAY/STOP"
+   },
+   {
+    "slot": 10,
+    "src": {
+     "cc": 10
+    },
+    "tgt": "TR4 PLAY/STOP"
+   },
+   {
+    "slot": 11,
+    "src": {
+     "cc": 11
+    },
+    "tgt": "TR5 PLAY/STOP"
+   },
+   {
+    "slot": 12,
+    "src": {
+     "cc": 12
+    },
+    "tgt": "ALL CLEAR"
+   },
+   {
+    "slot": 13,
+    "src": {
+     "cc": 13
+    },
+    "tgt": "UNDO/REDO"
+   },
+   {
+    "slot": 14,
+    "src": {
+     "cc": 14
+    },
+    "tgt": "MEMORY INC"
+   },
+   {
+    "slot": 15,
+    "src": {
+     "cc": 15
+    },
+    "tgt": "MASTER COMP",
+    "min": 0,
+    "max": 100
+   },
+   {
+    "slot": 16,
+    "src": {
+     "cc": 16
+    },
+    "tgt": "MASTER REVERB",
+    "min": 0,
+    "max": 100
+   }
+  ]
+ },
+ "memory_params": [],
+ "system_params": []
+}

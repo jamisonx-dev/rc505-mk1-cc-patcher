@@ -1,0 +1,17 @@
+# Roland's files and anything built from them: never commit
+*.BIN
+*.bin
+*.zip
+*.RC0
+ROMINFO.TXT
+stock firmware/
+cc_layer_build/
+RC-505 CC firmware/
+# made by the tools
+dist/
+__pycache__/
+src/cc_map.json
+src/cc_map.previous.json
+src/settings.json
+src/value_names.json
+src/rc505_param_ids.tsv

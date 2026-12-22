@@ -1,0 +1,79 @@
+{
+ "_note": "Starter CC map: levels, pans, comp / reverb, noise gate, USB levels, FX switches. Change it with RC-505 CC Config.",
+ "address": {
+  "select_hi": 115,
+  "select_lo": 116,
+  "set_scaled": 117,
+  "value_hi": 118,
+  "set_exact": 119
+ },
+ "redraw": true,
+ "varispeed": true,
+ "varispeed_cc": null,
+ "dsp_port_open": true,
+ "auto_double": false,
+ "cc": {
+  "33": {
+   "param": "TRACK1/PlyLvl"
+  },
+  "34": {
+   "param": "TRACK2/PlyLvl"
+  },
+  "35": {
+   "param": "TRACK3/PlyLvl"
+  },
+  "36": {
+   "param": "TRACK4/PlyLvl"
+  },
+  "37": {
+   "param": "TRACK5/PlyLvl"
+  },
+  "38": {
+   "param": "TRACK1/Pan"
+  },
+  "39": {
+   "param": "TRACK2/Pan"
+  },
+  "40": {
+   "param": "TRACK3/Pan"
+  },
+  "41": {
+   "param": "TRACK4/Pan"
+  },
+  "42": {
+   "param": "TRACK5/Pan"
+  },
+  "43": {
+   "param": "RHYTHM/Lvl"
+  },
+  "44": {
+   "param": "MASTER/Lvl"
+  },
+  "45": {
+   "param": "MASTER/Cs"
+  },
+  "46": {
+   "param": "MASTER/Rv"
+  },
+  "47": {
+   "param": "INPUT_OUTPUT/InNsThrs"
+  },
+  "48": {
+   "param": "INPUT_OUTPUT/LineOutLvl"
+  },
+  "49": {
+   "param": "USB/InLvl"
+  },
+  "50": {
+   "param": "USB/OutLvl"
+  },
+  "51": {
+   "param": "INPUT_FX/Sw",
+   "mode": "toggle"
+  },
+  "52": {
+   "param": "TRACK_FX/Sw",
+   "mode": "toggle"
+  }
+ }
+}

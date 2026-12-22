@@ -1,0 +1,26 @@
+{
+ "_note": "NOT a map to flash. It exists so test_cc_layer.py exercises every feature of the layer: plain knobs in all three parameter groups, a narrowed range, backwards ranges, toggles (plain, custom, backwards), big ranges, other address CC numbers, looper targets (every track, loop length, narrowed / beat-loop-only / huge ranges, a CC in the upper table half).",
+ "address": {"select_hi": 96, "select_lo": 97, "set_scaled": 63, "value_hi": 98, "set_exact": 33},
+ "redraw": true,
+ "varispeed_cc": 54,
+ "cc": {
+  "34": "TRACK1/PlyLvl",
+  "35": {"param": "TRACK2/Pan", "from": 100, "to": 0},
+  "36": {"param": "MASTER/Cs", "from": 10, "to": 30},
+  "37": {"param": "MASTER/Cs", "from": 30, "to": 10},
+  "38": {"param": "MASTER/Tmp", "from": 800, "to": 1600},
+  "39": {"param": "INPUT_FX1/DlyTim"},
+  "40": {"param": "TRACK_FX3/RevLvl", "from": 99, "to": 1},
+  "41": {"param": "INPUT_OUTPUT/InNsThrs"},
+  "42": {"param": "INPUT_FX/Sw", "mode": "toggle"},
+  "43": {"param": "TRACK1/PlyLvl", "mode": "toggle", "from": 0, "to": 50},
+  "44": {"param": "MASTER/Rv", "mode": "toggle", "from": 80, "to": 20},
+  "45": {"param": "MIDI/Omni", "mode": "toggle"},
+  "46": "TRACK_FX/Typ1", "47": {"param": "TRACK_FX/Typ3", "from": 30, "to": 0}, "48": "TRACK_FX/MltTyp1",
+  "49": {"param": "TRACK_FX/Mod", "mode": "toggle"}, "50": "TRACK_FX/Sel", "51": "BEAT_FX1/RepTyp", "52": "RHYTHM/Bt", "53": "SETUP/LcdContrast",
+  "62": "RHYTHM/Lvl", "99": "USB/OutLvl", "119": "TRACK5/Rev",
+  "55": {"looper": "measure1"}, "56": {"looper": "measure3", "from": -6, "to": 4}, "57": {"looper": "loop_length"},
+  "58": {"looper": "measure2", "from": 1, "to": 64}, "59": {"looper": "measure4", "from": -5, "to": 0},
+  "100": {"looper": "measure5", "from": -7, "to": 9999}, "101": {"looper": "loop_length", "from": 2, "to": 8}
+ }
+}

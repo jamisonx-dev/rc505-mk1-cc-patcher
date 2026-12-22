@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RC-505 CC Config</title>
+<style>
+:root{--bg:#14161a;--panel:#1d2026;--line:#30343d;--text:#e6e8ec;--dim:#9aa1ad;--acc:#ff8a3d;--ok:#5fd08a;--bad:#ff6b6b;--warn:#f2c14e;--in:#0f1114}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,Segoe UI,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+h1{font-size:16px;margin:0 8px 0 0;letter-spacing:.04em}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:none;border:1px solid transparent;color:var(--dim);padding:6px 12px;border-radius:6px;cursor:pointer;font:inherit}
+nav button.on{color:var(--text);border-color:var(--acc);background:#2a2018}
+.chips{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:12px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);color:var(--dim)}
+.chip.ok{color:var(--ok);border-color:var(--ok)} .chip.no{color:var(--warn);border-color:var(--warn)}
+main{padding:16px;max-width:1180px;margin:0 auto}
+section{display:none} section.on{display:block}
+h2{font-size:15px;margin:22px 0 8px} h2:first-child{margin-top:0}
+p.note{color:var(--dim);margin:4px 0 12px;max-width:900px}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;color:var(--dim);text-align:left;font-weight:500;padding:4px 8px;border-bottom:1px solid var(--line)}
+td{padding:5px 8px;border-bottom:1px solid #23262d;vertical-align:middle}
+tr.fixed td{color:var(--dim);background:#181a1f}
+.cc{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+button{font:inherit}
+.btn{background:#2b2f38;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 11px;cursor:pointer}
+.btn:hover{border-color:var(--acc)} .btn.pri{background:var(--acc);color:#1a1206;border-color:var(--acc);font-weight:600}
+.btn.small{padding:2px 8px;font-size:12px} .btn:disabled{opacity:.45;cursor:default}
+.pick{width:100%;text-align:left;background:var(--in);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:5px 9px;cursor:pointer}
+.pick.empty{color:var(--dim);font-style:italic}
+input[type=number],input[type=text],select{background:var(--in);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit}
+input[type=number]{width:74px} input[type=range]{width:150px;accent-color:var(--acc);vertical-align:middle}
+.hint{color:var(--dim);font-size:12px}
+.val{display:inline-block;min-width:44px;font-variant-numeric:tabular-nums;color:var(--acc)}
+.bar{display:flex;gap:10px;align-items:center;margin:0 0 12px;flex-wrap:wrap}
+.dirty{color:var(--warn)}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;width:min(760px,94vw);max-height:86vh;padding:0}
+dialog::backdrop{background:#000a}
+.dhead{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center}
+.dhead input{flex:1}
+.dlist{overflow:auto;max-height:66vh;padding:6px 0}
+.grp{padding:8px 14px 2px;color:var(--acc);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.opt{padding:5px 14px;cursor:pointer;display:flex;gap:10px;justify-content:space-between}
+.opt:hover{background:#2a2e37} .opt.blocked{color:#6c727d;cursor:not-allowed}
+.opt small{color:var(--dim);white-space:nowrap}
+details{border:1px solid var(--line);border-radius:8px;margin:8px 0;background:var(--panel)}
+summary{padding:8px 12px;cursor:pointer;font-weight:600} summary span{color:var(--dim);font-weight:400;margin-left:8px}
+details table{margin:0 0 6px}
+.steps{counter-reset:s} .step{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:12px 14px;margin:10px 0}
+.step h3{margin:0 0 6px;font-size:14px} .step h3::before{counter-increment:s;content:counter(s) ". ";color:var(--acc)}
+pre{background:var(--in);border:1px solid var(--line);border-radius:8px;padding:10px;white-space:pre-wrap;max-height:340px;overflow:auto;font:12px/1.5 Consolas,monospace;margin:10px 0 0}
+.warn{border-left:3px solid var(--warn);padding:6px 12px;background:#231f14;margin:10px 0;max-width:900px}
+.err{color:var(--bad)}
+.drop{border:1px dashed var(--line);border-radius:10px;padding:16px;background:var(--panel);max-width:900px}
+.drop.over{border-color:var(--acc);background:#2a2018}
+.sub{display:inline-block;margin:4px 0 0 24px;color:var(--dim)}
+.okc{color:var(--ok)}
+@media print{header,.noprint{display:none} body{background:#fff;color:#000} section{display:none!important} #t-sheet{display:block!important} td,th{border-color:#bbb;color:#000} .hint{color:#444}}
+</style></head><body>
+<header>
+ <h1>RC-505 CC CONFIG</h1>
+ <nav>
+  <button data-t="setup">Setup</button><button data-t="map" class="on">CC map</button><button data-t="all">All parameters</button>
+  <button data-t="flash">Build + put on the unit</button><button data-t="sheet">Cheat sheet</button>
+ </nav>
+ <div class="chips"><span class="chip" id="c-saved"></span><span class="chip" id="c-built"></span><span class="chip" id="c-staged"></span><span class="chip" id="c-live"></span></div>
+</header>
+<main>
+
+<section id="t-setup">
+ <h2>1. Roland's firmware file</h2>
+ <p class="note">The patch is applied to Roland's own <b>RC-505 System Program Ver.2.01</b>, which this tool does not contain. Download <b>rc505_sys_v201.zip</b> from Roland / Boss support (RC-505, Updates &amp; Drivers) and give it to the tool once: the zip, or the RC505PRG.BIN inside it. It is checked to be the untouched v2.01 file and kept in this tool's folder; it is also the way back to the original firmware.</p>
+ <div class="drop" id="drop"><span id="stockmsg"></span><br><button class="btn" id="stockbtn">Choose the file ...</button> <span class="hint">or drop it here</span><input type="file" id="stockfile" accept=".zip,.bin,.BIN" hidden></div>
+ <h2>2. Where is the RC-505 plugged in?</h2>
+ <p class="note">Used for the test sliders and for putting the firmware on the unit. The map editor and the build work without it.</p>
+ <p><label><input type="radio" name="link" value="pc"> <b>This PC</b> (the RC-505's USB cable is in this computer; needs Roland's RC-505 USB driver)</label><br>
+ <span class="sub">MIDI port: <select id="midiout"></select></span></p>
+ <p><label><input type="radio" name="link" value="pi"> <b>A Raspberry Pi over the network</b> (ssh with a key, no password; set up as in raspberry-pi/README.md)</label><br>
+ <span class="sub">Address: <input type="text" id="pihost" style="width:240px" placeholder="user@host"></span></p>
+ <div class="bar"><button class="btn" id="b-link">Check the connection</button><span id="linkmsg" class="hint"></span></div>
+ <h2>Where this tool keeps its files</h2>
+ <p class="note" id="datadir"></p>
+</section>
+
+<section id="t-map" class="on">
+ <div class="bar"><button class="btn pri" id="save">Save map</button><span id="savemsg" class="hint"></span></div>
+ <p class="note">Each free CC number can drive one RC-505 parameter, the same in every memory. <b>Knob</b>: the 0-127 sweep covers From..To (set From higher than To to run it backwards). <b>Toggle</b>: each press (value 64 or more) flips the parameter between From and To.
+ CC 1-31 and 64-95 stay with the unit's own ASSIGN system and are not listed. The <b>Try</b> slider sends that CC to the unit now (on MIDI channel 1, through the connection chosen on the Setup tab); it only does something once this map's firmware is on the unit.</p>
+ <table id="maptable"><thead><tr><th>CC</th><th style="width:38%">Parameter</th><th>Mode</th><th>From</th><th>To</th><th>Try it</th><th></th></tr></thead><tbody></tbody></table>
+ <h2>Reach any parameter by number</h2>
+ <p class="note">Five CCs give software (this page, or your own) every settable parameter without a map entry. Send SELECT HI and SELECT LO (the parameter number split in two, shown on the All parameters tab), then either SET SCALED (0-127 across the whole range) or VALUE HI followed by SET EXACT (the exact stored value). Leave about 20 ms between two sets: the unit keeps only the latest value of each CC.</p>
+ <table id="adrtable"><thead><tr><th>Function</th><th>CC</th><th>What to send</th></tr></thead><tbody></tbody></table>
+ <p class="note"><label><input type="checkbox" id="redraw"> Ask the screen to redraw after a change (what the unit's own assign targets do)</label></p>
+</section>
+
+<section id="t-all">
+ <div class="bar"><input type="text" id="filter" placeholder="Filter: delay, level, track 3, reverb ..." style="width:340px"><label class="hint"><input type="checkbox" id="showblocked"> show blocked parameters</label></div>
+ <p class="note">Every parameter in the unit (firmware v2.01), with its real stored range. The slider sets the exact value on the unit now, by number (needs the CC-layer firmware on the unit). "No." is the parameter number; HI/LO are what the two SELECT CCs carry. FX slot parameters only do something audible while that FX type is the one chosen in that slot.</p>
+ <div id="allgroups"></div>
+</section>
+
+<section id="t-flash">
+ <div class="warn"><b>Before you write firmware.</b> This is unofficial firmware for the RC-505 mk1 with System Program 2.01. It has run on one unit, always installed through a Raspberry Pi; <b>nobody has yet installed it from a Windows PC</b>. The CC layer has run since 2026-11-15 (parameter sets measured on the unit's own MIDI clock), varispeed since 2026-11-16 (long sessions, beat FX included). If it ever misbehaves the unit can show SYSTEM ERROR or hang until power-cycled; the update mode below is separate from the main firmware, so the last step gets you back to Roland's original. Use the unit's own power adapter and never power off during "Writing...". Back up the unit's memories first if they matter to you.</div>
+ <div class="steps">
+  <div class="step"><h3>Choose what goes in the firmware</h3>
+   <p class="hint">The CC layer (the map on the CC map tab) is always in. Varispeed and the DSP port are on by default, as on the unit they were tested on; AUTO doubling is off unless you tick it.</p>
+   <p><label><input type="checkbox" id="feat-vs"> <b>Varispeed</b>: when the tempo changes, the loops change pitch with it, like tape. Without it the unit keeps the pitch and re-slices the loop (Roland's way). It is on after every power-on; a Raspberry Pi can switch it off and on (needs the DSP port below).</label></p>
+   <p style="margin-left:1.6em">Switch it from any MIDI controller: <select id="vs-cc"></select> &nbsp;<span class="hint">value 64-127 = varispeed on, 0-63 = off (Roland's stretch). Works from the next loop pass; after a power-on it is on again. <b>Not tried on a real unit yet</b>, so it is off unless you pick a CC.</span></p>
+   <p><label><input type="checkbox" id="feat-ad"> <b>AUTO tracks double</b>: a track on MEASURE AUTO normally gets the first loop's length, so a longer part gets cut off. With this, each new AUTO loop gets twice the longest AUTO loop already there (first loop 1x, then 2x, 4x, 8x, 16x); tempo and loop sync still come from the first loop. The length is then fixed: pressing the button early does not end the loop. If you only want AUTO to stop cutting you off, setting the track to MEASURE = FREE on the stock unit may be all you need. A track set to a number of measures keeps your number. Off = Roland's way.</label></p>
+   <p><label><input type="checkbox" id="feat-port"> <b>Open the DSP port at power-on</b>: a hidden SysEx port that reads and writes the unit's sound-chip memory over USB. Roland only opens it from a hidden menu. The script raspberry-pi/vs_mail.py talks through it.</label></p></div>
+  <div class="step"><h3>Save</h3><button class="btn" id="save2">Save map + choices</button> <span id="f-saved" class="hint"></span></div>
+  <div class="step"><h3>Build the firmware and run every offline check</h3><p class="hint">About two minutes, or about seven with varispeed. Runs the patch in an emulator against every CC and all 808 parameters, plays test loops through varispeed, and runs the unit's real boot decompressor on the file.</p><button class="btn pri" id="b-build">Build + check</button> <button class="btn" id="b-folder">Open the folder with the update files</button> <span id="f-built" class="hint"></span></div>
+  <div class="step" id="stagestep"><h3>Send the files to the Pi</h3><button class="btn" id="b-stage">Send to the Pi</button> <span id="f-staged" class="hint"></span></div>
+  <div class="step"><h3>Put it on the RC-505</h3>
+   <p>a. Power the RC-505 off. Hold <b>TAP TEMPO</b> + the <b>RHYTHM START/STOP</b> button (not ALL START/STOP) and power on: the screen says "RC-505 Updater". Its USB cable stays in <span class="where"></span>.<br>
+   b. Click the button. It waits for the unit's update drive, copies the two files and reads them back.<br>
+   c. When it says COPY VERIFIED: <span class="eject"></span>unplug the USB cable from the RC-505, press <b>WRITE</b>, wait for "Completed.", power off and on, plug USB back in.</p>
+   <button class="btn" id="b-copy">Copy onto the unit's update drive</button> <span id="f-copy" class="hint"></span></div>
+  <div class="step"><h3>The way back: stock firmware v2.01</h3><p class="hint">Same a-b-c as the step above, with Roland's original file.</p><button class="btn" id="b-stock">Copy STOCK firmware onto the update drive</button></div>
+ </div>
+ <pre id="log">(nothing run yet)</pre>
+</section>
+
+<section id="t-sheet">
+ <div class="bar noprint"><button class="btn" onclick="window.print()">Print</button><span class="hint">The saved map, for the wall or for programming a controller.</span></div>
+ <div id="sheet"></div>
+</section>
+</main>
+
+<dialog id="picker"><div class="dhead"><input type="text" id="psearch" placeholder="Search parameters ..."><button class="btn" id="pclose">Close</button></div><div class="dlist" id="plist"></div></dialog>
+
+<script>
+const $ = (q, el) => (el || document).querySelector(q);
+const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const k in (attrs || {})) { if (k === 'class') e.className = attrs[k]; else if (k.startsWith('on')) e.addEventListener(k.slice(2), attrs[k]); else if (attrs[k] !== null && attrs[k] !== undefined) e.setAttribute(k, attrs[k]); } for (const kid of kids) e.append(kid); return e; };
+let S = null, P = [], byKey = {}, map = {}, adr = {}, vsCC = null, dirty = false, pickCC = null;
+const ADR_INFO = {select_hi: ['SELECT HI', 'parameter number divided by 128 (whole part)'], select_lo: ['SELECT LO', 'parameter number, remainder of 128'],
+  set_scaled: ['SET SCALED', '0-127, spread over the parameter\'s whole range: acts at once'], value_hi: ['VALUE HI', 'exact value divided by 128 (whole part); send before SET EXACT'],
+  set_exact: ['SET EXACT', 'exact value, remainder of 128: acts at once']};
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  return r.json();
+}
+function freeCCs() { const out = []; for (let c = 0; c < 128; c++) if (!S.assign_ccs.includes(c) && !S.reserved_ccs.includes(c)) out.push(c); return out; }
+function entry(cc) { let e = map[cc]; if (e === undefined) return null; if (typeof e !== 'object') e = map[cc] = {param: e}; return e; }
+let LOOPER = [], LOOPER_BY = {};
+const BEAT_LOOP = ['16th', '8th', 'quarter', 'dotted quarter', 'half', 'dotted half'];
+function fromOf(e, p) { return e.from ?? (p.kind ? p.default_from : p.min); }
+function toOf(e, p) { return e.to ?? (p.kind ? p.default_to : p.max); }
+function paramOf(e) { if (e.looper) return LOOPER_BY[e.looper]; const s = e.param; return typeof s === 'number' ? P[s] : s.toLowerCase().startsWith('0x') ? P[parseInt(s, 16)] : byKey[s]; }
+function setDirty(d) { dirty = d; chips(); }
+function rangeText(p) {                      // stored range, plus what the unit shows when that differs
+  const a = showsAs(p, p.min), b = showsAs(p, p.max), r = p.min + ' - ' + p.max;
+  if (a === String(p.min) && b === String(p.max)) return r;
+  if (p.values && p.values.length <= 4) return r + '  (' + p.values.join(' / ') + ')';
+  return r + '  (shows ' + a + ' ... ' + b + ')';
+}
+function showsAs(p, v) {
+  if (p.kind === 'measure') return v === -7 ? 'AUTO' : v === -6 ? 'FREE' : v <= 0 ? BEAT_LOOP[v + 5] + ' beat loop' : v + ' MEAS';
+  if (p.kind === 'loop_length') return v === 0 ? 'AUTO (off)' : v + ' MEAS';
+  if (p.values && v >= p.min && v <= p.max) return p.values[v - p.min];   // the unit's own screen text
+  const h = p.hint || '';
+  if (h.includes('stored x2')) return String(v * 2);
+  if (h.includes('stored - 20')) return (v - 20 > 0 ? '+' : '') + (v - 20) + (h.includes('dB') ? ' dB' : '');
+  if (h.startsWith('BPM x10')) return (v / 10).toFixed(1) + ' BPM';
+  if (h.startsWith('0 = off, 1 = on')) return v ? 'ON' : 'OFF';
+  if (p.tag === 'Pan' || p.tag === 'PanPos') return v === 50 ? 'CENTRE' : v < 50 ? 'L' + (50 - v) : 'R' + (v - 50);
+  if (/^Typ[123]$/.test(p.tag)) return S.fx_types[v] || String(v);
+  return String(v);
+}
+let sendTimer = {}, lastErr = '';
+function send(key, body) { clearTimeout(sendTimer[key]); sendTimer[key] = setTimeout(async () => { const r = await api('/api/send', body); if (r.error) { lastErr = r.error; chips(); } }, 40); }
+
+function chips() {
+  const st = S.status, c = (id, ok, text) => { const e = $(id); e.textContent = text; e.className = 'chip ' + (ok ? 'ok' : 'no'); };
+  c('#c-saved', !dirty, dirty ? 'map: unsaved changes' : 'map saved');
+  c('#c-built', !dirty && st.verified, dirty || !st.built ? 'firmware: not built for this map' : st.verified ? 'firmware built + checked' : 'firmware: checks FAILED');
+  const pi = S.settings.link === 'pi';
+  c('#c-staged', pi ? (!dirty && st.staged) : S.have_stock, pi ? (!dirty && st.staged ? 'on the Pi' : 'not on the Pi') : (S.have_stock ? 'Roland firmware: ready' : 'Roland firmware: needed (Setup)'));
+  $('#c-live').textContent = lastErr ? 'send: ' + lastErr : 'copied to the unit: ' + (st.last_copy || 'not yet');
+  $('#c-live').className = 'chip' + (lastErr ? ' no' : '');
+  $('#savemsg').textContent = dirty ? 'Unsaved changes.' : '';
+  $('#savemsg').className = dirty ? 'dirty' : 'hint';
+  $('#f-saved').textContent = dirty ? 'Unsaved changes: save them first.' : 'Saved.';
+  $('#f-built').textContent = st.built && !dirty ? (st.verified ? 'Built ' + st.built_at + ', all checks passed. md5 ' + st.bin_md5 : 'Built, but a check FAILED: do not use it.') : 'Not built for the current map.';
+  $('#f-staged').textContent = st.staged && !dirty && S.settings.link === 'pi' ? 'On the Pi as ~/rc505_fw/' + st.staged : '';
+  $('#f-copy').textContent = st.last_copy ? 'Last copied: ' + st.last_copy : '';
+  $('#b-build').disabled = dirty || !S.have_stock; $('#b-stage').disabled = dirty || !st.verified; $('#b-copy').disabled = dirty || !st.verified || (pi && !st.staged);
+  $('#b-stock').disabled = !pi && !S.have_stock; $('#b-folder').disabled = !st.verified || dirty;
+  $('#stagestep').style.display = pi ? '' : 'none';
+  document.querySelectorAll('.where').forEach(e => e.textContent = pi ? 'the Pi' : 'this PC');
+  document.querySelectorAll('.eject').forEach(e => e.textContent = pi ? '' : 'eject the drive in Windows, ');
+  if (!S.have_stock) $('#f-built').textContent = 'Give the tool the Roland firmware file first (Setup tab).';
+}
+
+function renderMap() {
+  const tb = $('#maptable tbody'); tb.innerHTML = '';
+  const adrByCC = {}; for (const k in adr) adrByCC[adr[k]] = k;
+  for (const cc of freeCCs()) {
+    if (adrByCC[cc]) { tb.append(el('tr', {class: 'fixed'}, el('td', {class: 'cc'}, 'CC ' + cc), el('td', {colspan: 6}, ADR_INFO[adrByCC[cc]][0] + ' (reach any parameter by number, below)'))); continue; }
+    if (cc === vsCC && $('#feat-vs').checked) { tb.append(el('tr', {class: 'fixed'}, el('td', {class: 'cc'}, 'CC ' + cc), el('td', {colspan: 6}, 'Varispeed on / off: 64-127 on, 0-63 off (change or remove it on the Build tab)'))); continue; }
+    const e = entry(cc), p = e ? paramOf(e) : null, tr = el('tr');
+    tr.append(el('td', {class: 'cc'}, 'CC ' + cc));
+    tr.append(el('td', {}, el('button', {class: 'pick' + (p ? '' : ' empty'), onclick: () => openPicker(cc)}, p ? p.label : 'not used: click to choose')));
+    if (!p) { tr.append(el('td', {colspan: 5})); tb.append(tr); continue; }
+    const from = fromOf(e, p), to = toOf(e, p);
+    const mode = p.kind ? el('span', {class: 'hint'}, 'Looper') : el('select', {onchange: ev => { e.mode = ev.target.value; setDirty(true); renderMap(); }}, el('option', {value: 'knob'}, 'Knob'), el('option', {value: 'toggle'}, 'Toggle'));
+    if (!p.kind) mode.value = e.mode || 'knob';
+    const num = (key, v) => el('input', {type: 'number', min: p.min, max: p.max, value: v, title: 'stored ' + p.min + ' to ' + p.max, onchange: ev => { let x = Math.max(p.min, Math.min(p.max, parseInt(ev.target.value) || 0)); e[key] = x; setDirty(true); renderMap(); }});
+    tr.append(el('td', {}, mode), el('td', {}, num('from', from), el('div', {class: 'hint'}, showsAs(p, from))), el('td', {}, num('to', to), el('div', {class: 'hint'}, showsAs(p, to))));
+    const out = el('span', {class: 'val'}, '');
+    if (p.kind) {
+      tr.append(el('td', {}, el('input', {type: 'range', min: 0, max: 127, value: 0, oninput: ev => send('cc' + cc, {cc, value: +ev.target.value})}), ' ', el('span', {class: 'hint'}, 'steps through what the looper allows now (not tried on a real unit yet)')));
+    } else if ((e.mode || 'knob') === 'toggle') {
+      tr.append(el('td', {}, el('button', {class: 'btn small', onclick: () => { send('cc' + cc, {cc, value: 127}); setTimeout(() => api('/api/send', {cc, value: 0}), 150); }}, 'Press')));
+    } else {
+      tr.append(el('td', {}, el('input', {type: 'range', min: 0, max: 127, value: 0, oninput: ev => { const v = +ev.target.value; const span = to - from; const sv = span >= 0 ? from + (((span + 1) * v) >> 7) : from - (((1 - span) * v) >> 7); out.textContent = showsAs(p, sv); send('cc' + cc, {cc, value: v}); }}), ' ', out));
+    }
+    tr.append(el('td', {}, el('button', {class: 'btn small', title: 'Remove', onclick: () => { delete map[cc]; setDirty(true); renderMap(); }}, 'Clear')));
+    if (p.kind) tr.children[1].append(el('div', {class: 'hint'}, p.kind === 'measure'
+      ? 'Like the menu knob: AUTO, FREE, the beat-loop settings the looper offers for this track, then 1, 2, 3 ... measures, kept within From..To'
+      : 'Like the menu knob: AUTO (off), then 1, 2, 3 ... measures, kept within From..To'));
+    else if (p.hint) tr.children[1].append(el('div', {class: 'hint'}, 'No. ' + p.id + ' · stored ' + p.min + '-' + p.max + ' · ' + p.hint)); else tr.children[1].append(el('div', {class: 'hint'}, 'No. ' + p.id + ' · stored ' + p.min + '-' + p.max));
+    tb.append(tr);
+  }
+  const ab = $('#adrtable tbody'); ab.innerHTML = '';
+  for (const k of ['select_hi', 'select_lo', 'set_scaled', 'value_hi', 'set_exact']) {
+    const sel = el('select', {onchange: ev => { const n = +ev.target.value; if (map[n] !== undefined) { alert('CC ' + n + ' is used in the map above. Clear it there first.'); renderMap(); return; } adr[k] = n; setDirty(true); renderMap(); }});
+    for (const c of freeCCs()) if ((c === adr[k] || !Object.values(adr).includes(c)) && !(c === vsCC && $('#feat-vs').checked)) sel.append(el('option', {value: c}, 'CC ' + c));
+    sel.value = adr[k];
+    ab.append(el('tr', {}, el('td', {}, el('b', {}, ADR_INFO[k][0])), el('td', {}, sel), el('td', {class: 'hint'}, ADR_INFO[k][1])));
+  }
+  const vs = $('#vs-cc'); vs.innerHTML = ''; vs.append(el('option', {value: ''}, 'no CC'));
+  for (const c of freeCCs()) if (c === vsCC || (!Object.values(adr).includes(c) && map[c] === undefined)) vs.append(el('option', {value: c}, 'CC ' + c));
+  vs.value = vsCC === null ? '' : vsCC; vs.disabled = !$('#feat-vs').checked;
+}
+
+function openPicker(cc) { pickCC = cc; $('#psearch').value = ''; renderPicker(); $('#picker').showModal(); $('#psearch').focus(); }
+function renderPicker() {
+  const q = $('#psearch').value.toLowerCase().split(/\s+/).filter(Boolean), list = $('#plist'); list.innerHTML = ''; let grp = null, n = 0;
+  for (const p of [...LOOPER, ...P]) {
+    const hay = (p.label + ' ' + p.key + ' ' + p.picker).toLowerCase();
+    if (!q.every(w => hay.includes(w))) continue;
+    if (!q.length && p.blocked) continue;
+    if (++n > 400) { list.append(el('div', {class: 'grp'}, 'more: type to narrow it down')); break; }
+    if (p.picker !== grp) { grp = p.picker; list.append(el('div', {class: 'grp'}, grp)); }
+    list.append(el('div', {class: 'opt' + (p.blocked ? ' blocked' : ''), title: p.blocked ? 'Blocked: ' + p.blocked : '', onclick: () => { if (p.blocked) return; map[pickCC] = p.kind ? {looper: p.name} : {param: p.key}; setDirty(true); $('#picker').close(); renderMap(); }},
+      el('span', {}, p.label + (p.blocked ? '  (blocked)' : '')), el('small', {}, p.kind ? showsAs(p, p.default_from) + ' ... ' + showsAs(p, p.default_to) + ' by default' : 'stored ' + rangeText(p))));
+  }
+  if (!n) list.append(el('div', {class: 'grp'}, 'nothing matches'));
+}
+
+function renderAll() {
+  const q = $('#filter').value.toLowerCase().split(/\s+/).filter(Boolean), showB = $('#showblocked').checked, host = $('#allgroups'); host.innerHTML = '';
+  const mapped = {}; for (const cc in map) { const p = paramOf(entry(cc)); if (p && !p.kind) (mapped[p.id] = mapped[p.id] || []).push(cc); }
+  const groups = new Map();
+  for (const p of P) {
+    if (p.blocked && !showB) continue;
+    if (!q.every(w => (p.label + ' ' + p.key + ' ' + p.picker).toLowerCase().includes(w))) continue;
+    if (!groups.has(p.picker)) groups.set(p.picker, []); groups.get(p.picker).push(p);
+  }
+  for (const [name, list] of groups) {
+    const d = el('details', {}, el('summary', {}, name, el('span', {}, list.length + ' parameters')));
+    if (q.length && groups.size <= 3) d.open = true;
+    d.addEventListener('toggle', () => { if (d.open && !d.dataset.done) { d.dataset.done = 1; d.append(groupTable(list, mapped)); } });
+    if (d.open) { d.dataset.done = 1; d.append(groupTable(list, mapped)); }
+    host.append(d);
+  }
+  if (!groups.size) host.append(el('p', {class: 'note'}, 'Nothing matches.'));
+}
+function groupTable(list, mapped) {
+  const t = el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'Parameter'), el('th', {}, 'No. (HI / LO)'), el('th', {}, 'Stored range'), el('th', {}, 'Default'), el('th', {}, 'Set it now'), el('th', {}, 'Notes')))), tb = el('tbody'); t.append(tb);
+  for (const p of list) {
+    const out = el('span', {class: 'val'}, ''), tr = el('tr');
+    tr.append(el('td', {}, p.label), el('td', {class: 'cc'}, p.id + '  (' + (p.id >> 7) + ' / ' + (p.id & 127) + ')'), el('td', {}, rangeText(p)), el('td', {}, p.default + (showsAs(p, p.default) !== String(p.default) ? '  = ' + showsAs(p, p.default) : '')));
+    if (p.blocked) tr.append(el('td', {class: 'hint'}, 'blocked'), el('td', {class: 'hint'}, p.blocked));
+    else tr.append(el('td', {}, el('input', {type: 'range', min: p.min, max: p.max, value: p.default, oninput: ev => { const v = +ev.target.value; out.textContent = showsAs(p, v) + (showsAs(p, v) !== String(v) ? ' (' + v + ')' : ''); send('id' + p.id, {id: p.id, exact: v}); }}), ' ', out),
+      el('td', {class: 'hint'}, (mapped[p.id] ? 'on CC ' + mapped[p.id].join(', ') + '. ' : '') + (p.hint || '')));
+    tb.append(tr);
+  }
+  return t;
+}
+
+function renderSheet() {
+  const h = $('#sheet'); h.innerHTML = '';
+  const t = el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'CC'), el('th', {}, 'Parameter'), el('th', {}, 'Mode'), el('th', {}, 'Range covered')))), tb = el('tbody'); t.append(tb);
+  for (const cc of Object.keys(S.map.cc || {}).map(Number).sort((a, b) => a - b)) {
+    let e = S.map.cc[cc]; if (typeof e !== 'object') e = {param: e}; const p = paramOf(e); if (!p) continue;
+    const from = fromOf(e, p), to = toOf(e, p);
+    tb.append(el('tr', {}, el('td', {class: 'cc'}, 'CC ' + cc), el('td', {}, p.label), el('td', {}, p.kind ? 'Looper' : (e.mode || 'knob') === 'toggle' ? 'Toggle' : 'Knob'), el('td', {}, showsAs(p, from) + '  to  ' + showsAs(p, to) + (p.kind ? '   (within what the looper allows)' : '   (stored ' + from + ' to ' + to + ')'))));
+  }
+  const a = S.map.address || S.default_address;
+  if (S.map.varispeed !== false && vsCC !== null) tb.append(el('tr', {}, el('td', {class: 'cc'}, 'CC ' + vsCC), el('td', {}, 'Varispeed on / off'), el('td', {}, 'Switch'), el('td', {}, '64-127 = on (loops follow the tempo like tape), 0-63 = off (Roland\'s stretch); on after every power-on')));
+  h.append(el('h2', {}, 'RC-505 fixed CC map (same in every memory)'), el('p', {class: 'hint'}, 'Any MIDI channel while the unit\'s Omni is on (factory setting), else its receive channel. CC 1-31 and 64-95 are the unit\'s own ASSIGN sources.'), t,
+    el('h2', {}, 'Any parameter by number'), el('p', {}, 'CC ' + a.select_hi + ' = number / 128,  CC ' + a.select_lo + ' = number % 128,  then CC ' + a.set_scaled + ' = 0-127 across the whole range;  or CC ' + a.value_hi + ' = value / 128 then CC ' + a.set_exact + ' = value % 128 for an exact value. About 20 ms between two sets.'));
+}
+
+async function pollJob() {
+  const j = await api('/api/job');
+  if (j.name) $('#log').textContent = j.log.join('\n') + (j.running ? '\n... working ...' : j.ok ? '\n\nDONE.' : '\n\nSTOPPED: see above.');
+  if (j.sender_error !== lastErr) { lastErr = j.sender_error || ''; chips(); }
+  if (j.running) setTimeout(pollJob, 1000); else if (j.name) { S = await api('/api/state'); chips(); }
+  $('#log').scrollTop = $('#log').scrollHeight;
+}
+async function startJob(path, confirmText) { if (confirmText && !confirm(confirmText)) return; const r = await api(path, {}); if (!r.ok) alert('Something is already running.'); setTimeout(pollJob, 300); }
+
+function renderSetup() {
+  $('#stockmsg').textContent = S.have_stock ? 'Roland System Program 2.01: ready (checked).' : 'Not given yet.';
+  $('#stockmsg').className = S.have_stock ? 'okc' : 'dirty';
+  document.querySelectorAll('input[name=link]').forEach(r => r.checked = r.value === S.settings.link);
+  const sel = $('#midiout'); sel.innerHTML = ''; sel.append(el('option', {value: ''}, 'automatic (first port named RC-505)'));
+  for (const n of S.midi_outs) sel.append(el('option', {value: n}, n)); sel.value = S.midi_outs.includes(S.settings.midi_out) ? S.settings.midi_out : '';
+  $('#pihost').value = S.settings.pi_host; $('#datadir').textContent = S.data_dir + '   (the map is cc_map.json; the built update files are in cc_layer_build)';
+}
+async function saveSettings() { const r = await api('/api/settings', {link: document.querySelector('input[name=link]:checked').value, pi_host: $('#pihost').value, midi_out: $('#midiout').value}); S = r.state; lastErr = ''; chips(); renderSetup(); }
+async function giveStock(file) { if (!file) return; $('#stockmsg').textContent = 'checking ...'; const r = await fetch('/api/stock', {method: 'POST', body: await file.arrayBuffer()}).then(x => x.json()); if (r.error) { $('#stockmsg').textContent = r.error; $('#stockmsg').className = 'err'; return; } S = r.state; chips(); renderSetup(); }
+async function load() {
+  S = await api('/api/state'); P = S.params; byKey = {}; for (const p of P) byKey[p.key] = p;
+  LOOPER = S.looper_targets || []; LOOPER_BY = {}; for (const p of LOOPER) LOOPER_BY[p.name] = p;
+  map = JSON.parse(JSON.stringify(S.map.cc || {})); adr = Object.assign({}, S.default_address, S.map.address || {});
+  vsCC = S.map.varispeed_cc === undefined ? S.default_varispeed_cc : (S.map.varispeed_cc === false ? null : S.map.varispeed_cc);
+  $('#redraw').checked = S.map.redraw !== false;
+  $('#feat-vs').checked = S.map.varispeed !== false;
+  $('#feat-port').checked = S.map.dsp_port_open !== false;
+  $('#feat-ad').checked = S.map.auto_double === true;
+  setDirty(false); renderMap(); renderAll(); renderSheet(); renderSetup(); pollJob();
+  if (!S.have_stock) document.querySelector('nav button[data-t=setup]').click();
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => { document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === 't-' + b.dataset.t)); if (b.dataset.t === 'all') renderAll(); if (b.dataset.t === 'sheet') renderSheet(); });
+$('#save').onclick = $('#save2').onclick = async () => { const r = await api('/api/save', {address: adr, redraw: $('#redraw').checked, varispeed: $('#feat-vs').checked, varispeed_cc: vsCC, auto_double: $('#feat-ad').checked, dsp_port_open: $('#feat-port').checked, cc: map}); if (r.error) { $('#savemsg').textContent = 'Not saved: ' + r.error; $('#savemsg').className = 'err'; return; } S = r.state; setDirty(false); renderSheet(); };
+$('#redraw').onchange = $('#feat-port').onchange = $('#feat-ad').onchange = () => setDirty(true);
+$('#feat-vs').onchange = () => { setDirty(true); renderMap(); };
+$('#vs-cc').onchange = ev => { vsCC = ev.target.value === '' ? null : +ev.target.value; setDirty(true); renderMap(); };
+$('#psearch').oninput = renderPicker; $('#pclose').onclick = () => $('#picker').close();
+$('#filter').oninput = renderAll; $('#showblocked').onchange = renderAll;
+document.querySelectorAll('input[name=link]').forEach(r => r.onchange = saveSettings); $('#midiout').onchange = saveSettings; $('#pihost').onchange = saveSettings;
+$('#b-link').onclick = async () => { $('#linkmsg').textContent = 'checking ...'; $('#linkmsg').textContent = (await api('/api/link')).text; };
+$('#stockbtn').onclick = () => $('#stockfile').click(); $('#stockfile').onchange = ev => giveStock(ev.target.files[0]);
+const drop = $('#drop'); drop.ondragover = ev => { ev.preventDefault(); drop.classList.add('over'); }; drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = ev => { ev.preventDefault(); drop.classList.remove('over'); giveStock(ev.dataTransfer.files[0]); };
+$('#b-folder').onclick = () => api('/api/open_folder', {});
+setInterval(() => { fetch('/api/job').catch(() => {}); }, 5000);
+$('#b-build').onclick = () => startJob('/api/build');
+$('#b-stage').onclick = () => startJob('/api/stage');
+$('#b-copy').onclick = () => startJob('/api/copy', 'Is the RC-505 in UPDATER mode (or about to be)? This copies the CC-layer firmware onto its update drive. Nothing is written until you press WRITE on the unit.');
+$('#b-stock').onclick = () => startJob('/api/copy_stock', 'Copy Roland\'s stock v2.01 onto the update drive? The unit must be in UPDATER mode.');
+window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+load();
+</script></body></html>
