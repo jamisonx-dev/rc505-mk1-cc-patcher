@@ -1,10 +1,12 @@
 # RC-505 mk1 CC Patcher
 
-*Unofficial firmware patch and tools for the original Boss RC-505 (mk1, System Program 2.01). Not for the RC-505mkII.*
+**Unofficial firmware patch and tools for the original Boss RC-505 (mk1, System Program 2.01). Not for the RC-505mkII.**
 
-*You know how the midi on this thing is wonky? You ever get irritated by the trash pitch correction when changing the tempo? The rhythm section would be a lot more useful if it had more/better drum sounds, eh? Sure is irritating how loops you record after the first one automatically go into overdub/play at that same length even though you clearly set that mess to free, innit?
 
-Yeah, so, I fixed that. This is a lot more than a CC patcher to this thing, but the name remains. This was not an easy project and involved a lot of trial and error. My machine crashed hard over and over on the way here, but we managed to find a hidden developer menu with a backdoor that enables sysex, and from there, things got mighty interesting.*
+
+*You know how the midi on this thing is wonky? You ever get irritated by the trash pitch correction when changing the tempo? The rhythm section would be a lot more useful if it had more/better drum sounds, eh? Sure is irritating how loops you record after the first one automatically go into overdub/play at that same length even though you clearly set that mess to free, innit?*
+
+*Yeah, so, I fixed that. This is a lot more than a CC patcher to this thing, but the name remains. This was not an easy project and involved a lot of trial and error. My machine crashed hard over and over on the way here, but we managed to find a hidden developer menu with a backdoor that enables sysex, and from there, things got mighty interesting.*
 
 Claude's summary down below my intro does an excellent job explaining things, but basically, it's this:
 
